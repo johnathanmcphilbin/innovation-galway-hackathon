@@ -1,6 +1,6 @@
-# Innovation Galway × ElevenLabs
+# Expedition Galway
 
-Site for the student hackathon at PorterShed, Galway, on Saturday 21 November 2026, 10am–6pm.
+Project submission site for the Hack Club Expedition in-person hackathon at PorterShed, Galway, Dec 5 and 6, 2026. The public program site is [expedition.hackclub.com](https://expedition.hackclub.com). Ireland details are at [expedition.hackclub.com/ireland](https://expedition.hackclub.com/ireland).
 
 Project submissions are saved in Postgres. Teens sign in with Hack Club Auth before the form. There is no GitHub username field and no Hackatime ID field. Johnny reviews at `/admin` (there is no link to it on the site). The Airtable helper in `src/airtable.js` runs only when he approves and `SYNC_APPROVED_TO_AIRTABLE=true`. The old sign-up form is not used. There is no Slack integration.
 
@@ -51,24 +51,14 @@ On approve, the writer sends these fields and no others:
 - Address (Line 1), Address (Line 2), City, State / Province, Country, ZIP / Postal Code, when present
 - Screenshot, either as an uploaded attachment or `[{ url }]` when the student pasted a link and did not upload a file
 - Optional - Override Hours Spent (the approved hours)
-- Optional - Override Hours Spent Justification:
-
-```
-Innovation Galway review: Approved (<project name>)
-Reviewer: <reviewer name>
-Reviewed at: <M/D/YYYY, h:mm:ss AM/PM>
-Feedback to participant: <reviewer feedback>
-```
-
-Reviewed at uses Europe/Dublin.
-
+- Optional - Override Hours Spent Justification: a short approval note with the reviewer, the Dublin time, and the feedback. The wording of that note is unchanged.
 - Justification - Hackatime Project Name(s) + Date Range(s)
 - Justification - Submitter Hackatime ID, when present
 - Justification - Lapse Links, comma-separated
 - Justification - Specific Technical Features
 - Justification - Deflation Justification
 - Justification - Alternate Tracking Method
-- Justification - Additional Justification (team members, ElevenLabs use, youth impact, extra notes)
+- Justification - Additional Justification (team members, any earlier tool note still stored on the row, youth impact, extra notes)
 
 It does not write Automation - Unified Justification (a formula Airtable fills from the other fields), Automation - Submit to Unified YSWS, Automation - Error, Automation - First Submitted At, Automation - Last Updated At, Automation - YSWS Record ID, or any Loops field. It does not create tables or fields, and it does not read or write any other base.
 

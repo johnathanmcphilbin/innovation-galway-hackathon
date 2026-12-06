@@ -23,30 +23,31 @@ function header(session) {
       <a class="mark" href="https://hackclub.com" target="_blank" rel="noopener noreferrer" aria-label="Hack Club">
         <img src="/hackclub-flag.svg" alt="" width="64" height="36">
       </a>
-      <a class="word" href="/">Innovation Galway</a>
+      <a class="brand" href="/">
+        <img class="ship" src="/logo.png" alt="" width="52" height="49">
+        <img class="wordmark" src="/title-expedition-v2.png" alt="Expedition" width="220" height="27">
+      </a>
       ${account}
     </div>
   </header>`;
 }
 
 function layout({ title, body, robots, script = false, wide = false, gate = false, session = null }) {
-  const pageTitle = title.includes("ElevenLabs")
-    ? title
-    : `${title} · Innovation Galway × ElevenLabs`;
+  const pageTitle = title === "Expedition Galway" ? title : `${title} · Expedition Galway`;
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(pageTitle)}</title>
-  <meta name="description" content="Send in a project for Innovation Galway × ElevenLabs.">
+  <meta name="description" content="Ship a project for Expedition Galway.">
   ${robots ? `<meta name="robots" content="${escapeHtml(robots)}">` : ""}
   <link rel="stylesheet" href="${asset("/styles.css")}">
 </head>
 <body>
   ${header(session)}
   <main id="content"${wide || gate ? ` class="${[wide ? "wide" : "", gate ? "gate" : ""].filter(Boolean).join(" ")}"` : ""}>${body}</main>
-  <p class="colophon">PorterShed, Galway · 21 November 2026, 10am–6pm</p>
+  <p class="colophon">PorterShed, Galway, Dec 5 and 6</p>
   ${script ? `<script src="${asset("/form.js")}" defer></script>` : ""}
 </body>
 </html>`;
@@ -122,12 +123,12 @@ function sessionBar(session) {
 
 export function renderSignIn({ authError = "" } = {}) {
   return layout({
-    title: "Innovation Galway × ElevenLabs",
+    title: "Expedition Galway",
     gate: true,
     body: `<div class="card sheet">
-      <h1>Innovation Galway × ElevenLabs</h1>
+      <h1>Expedition Galway</h1>
       ${authError ? `<div class="error-summary" role="alert"><p>${escapeHtml(authError)}</p></div>` : ""}
-      <p>Sign in with Hack Club to send in a project.</p>
+      <p>Sign in with Hack Club to ship your project.</p>
       <p><a class="btn" href="/auth/login">Sign in with Hack Club</a></p>
       <p class="hint">No Hack Club account? It takes a minute, you'll make one as you sign in.</p>
     </div>`,
@@ -165,7 +166,6 @@ export function renderSubmit({ values, errors = [], formError = "", session = nu
     <fieldset>
       <legend>Why it matters</legend>
       ${field({ id: "team_members", name: "team_members", label: "Team members", value: values.team_members, required: true, multiline: true, error: err("team_members"), hint: "Names of everyone on the project." })}
-      ${field({ id: "elevenlabs_use", name: "elevenlabs_use", label: "How you used ElevenLabs", value: values.elevenlabs_use, required: true, multiline: true, error: err("elevenlabs_use") })}
       ${field({ id: "youth_impact", name: "youth_impact", label: "How it helps young people", value: values.youth_impact, required: true, multiline: true, error: err("youth_impact"), hint: "Tie it back to the challenge." })}
     </fieldset>
     <fieldset>
@@ -178,10 +178,10 @@ export function renderSubmit({ values, errors = [], formError = "", session = nu
   </form>`;
 
   return layout({
-    title: "Innovation Galway × ElevenLabs",
+    title: "Expedition Galway",
     script: true,
     session,
-    body: `<h1>Innovation Galway × ElevenLabs</h1>
+    body: `<h1>Expedition Galway</h1>
     ${sessionBar(session)}
     ${form}`,
   });
@@ -463,7 +463,7 @@ export function renderReview({ submission, events = [], session, syncEnabled = f
         ${shotBlock(submission)}
         ${prose("Description", submission.description)}
         ${prose("Team members", submission.teamMembers)}
-        ${prose("How you used ElevenLabs", submission.elevenLabsUse)}
+        ${String(submission.elevenLabsUse || "").trim() ? prose("How you used ElevenLabs", submission.elevenLabsUse) : ""}
         ${prose("How it helps young people", submission.youthImpact)}
         ${prose("How did you hear about this?", submission.howHeard)}
         ${prose("What are we doing well?", submission.doingWell)}

@@ -58,7 +58,6 @@ function form(project = "Voice guide") {
   body.set("screenshot_url", "https://images.example.com/shot.png");
   body.set("description", "A voice guide that tells a student which session fits them.");
   body.set("team_members", "Cristian Rotariu");
-  body.set("elevenlabs_use", "ElevenLabs text to speech for the guide.");
   body.set("youth_impact", "Students can hear which session fits them.");
   body.set("how_heard", "A teacher");
   body.set("doing_well", "The brief is specific.");
@@ -146,7 +145,14 @@ test("admin review is private, and approval stays in Postgres unless the flag is
       assert.match(html, /ident!teen/);
       assert.match(html, /https:\/\/github.com\/cristian\/voice-guide/);
       assert.match(html, /Students can hear which session fits them/);
-      assert.match(html, /How you used ElevenLabs/);
+      assert.doesNotMatch(html, /elevenlabs_use|How you used ElevenLabs/);
+      await getPool().query("UPDATE submissions SET elevenlabs_use = $1 WHERE id = 1", [
+        "Narration for the guide.",
+      ]);
+      const oldAnswer = await fetch(`${base}/admin/submissions/1`, {
+        headers: { cookie: cookie(organiser) },
+      });
+      assert.match(await oldAnswer.text(), /Narration for the guide\./);
       assert.match(html, /name="decision" value="approve"/);
       assert.match(html, /name="decision" value="changes"/);
       assert.match(html, /name="decision" value="reject"/);

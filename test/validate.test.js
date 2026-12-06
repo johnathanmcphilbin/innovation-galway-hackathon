@@ -15,7 +15,7 @@ const adult = {
   photo_consent: "yes",
 };
 
-test("age boundaries on 21 November 2026", () => {
+test("age boundaries on the event date", () => {
   assert.equal(ageOn("2007-11-21"), 19);
   assert.equal(ageOn("2006-11-22"), 19);
   assert.equal(ageOn("2006-11-21"), 20);
@@ -91,7 +91,6 @@ const project = {
   screenshot_url: "https://images.example.com/shot.png",
   description: "A short voice guide that helps students pick a workshop.",
   team_members: "Cristian Rotariu",
-  elevenlabs_use: "Narration for the workshop guide.",
   youth_impact: "It helps a student find a session that fits them.",
   how_heard: "A teacher",
   doing_well: "The brief is clear.",
@@ -122,6 +121,7 @@ test("accepts a project submission and keeps optional address lines empty", () =
   assert.equal(result.value.country, "Ireland");
   assert.equal(result.value.zip, "H91 TCX3");
   assert.equal(result.value.birthday, "2008-04-02");
+  assert.equal(result.value.elevenLabsUse, "");
 });
 
 test("requires address line 1, city, country, and ZIP or postcode", () => {

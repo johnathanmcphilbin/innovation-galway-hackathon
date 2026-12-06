@@ -92,7 +92,8 @@ test("public pages render the event and the forms", async () => {
 
     const home = await get("/");
     assert.equal(home.status, 200);
-    assert.match(home.html, /<h1>Innovation Galway × ElevenLabs<\/h1>/);
+    assert.match(home.html, /<h1>Expedition Galway<\/h1>/);
+    assert.match(home.html, /Sign in with Hack Club to ship your project\./);
     assert.match(home.html, /href="\/auth\/login"/);
     assert.match(home.html, /No Hack Club account\? It takes a minute, you'll make one as you sign in\./);
     assert.doesNotMatch(home.html, /action="\/submit"/);
@@ -110,6 +111,9 @@ test("public pages render the event and the forms", async () => {
     assert.doesNotMatch(home.html, /\/admin/);
     assert.doesNotMatch(home.html, /type="password"/);
     assert.match(home.html, /hackclub-flag\.svg/);
+    assert.match(home.html, /title-expedition-v2\.png/);
+    assert.match(home.html, /logo\.png/);
+    assert.match(home.html, /PorterShed, Galway, Dec 5 and 6/);
     assert.doesNotMatch(home.html, /fonts\.googleapis|fonts\.gstatic|cdn\.|woff2|flag-orpheus/);
 
     const signup = await fetch(`http://127.0.0.1:${port}/signup`, { redirect: "manual" });
@@ -134,7 +138,7 @@ test("public pages render the event and the forms", async () => {
     });
     assert.equal(submit.status, 200);
     const submitHtml = await submit.text();
-    assert.match(submitHtml, /<h1>Innovation Galway × ElevenLabs<\/h1>/);
+    assert.match(submitHtml, /<h1>Expedition Galway<\/h1>/);
     assert.match(submitHtml, /action="\/submit"/);
     assert.match(submitHtml, /enctype="multipart\/form-data"/);
     assert.match(submitHtml, /value="Cristian"/);
@@ -150,6 +154,7 @@ test("public pages render the event and the forms", async () => {
     assert.doesNotMatch(submitHtml, /github_username|hackatime_id/);
     assert.doesNotMatch(submitHtml, /<details|Address, if you want/);
     assert.doesNotMatch(submitHtml, /\/admin/);
+    assert.doesNotMatch(submitHtml, /elevenlabs_use|ElevenLabs|Innovation Galway/);
     for (const name of [
       "project_name",
       "birthday",
@@ -159,7 +164,6 @@ test("public pages render the event and the forms", async () => {
       "screenshot_url",
       "description",
       "team_members",
-      "elevenlabs_use",
       "youth_impact",
       "address1",
       "address2",
@@ -196,7 +200,7 @@ test("public pages render the event and the forms", async () => {
     assert.equal(rejected.status, 422);
     const rejectedHtml = await rejected.text();
     assert.match(rejectedHtml, /Enter a name/);
-    assert.match(rejectedHtml, /<h1>Innovation Galway × ElevenLabs<\/h1>/);
+    assert.match(rejectedHtml, /<h1>Expedition Galway<\/h1>/);
     assert.doesNotMatch(rejectedHtml, /sign up/i);
     assert.doesNotMatch(rejectedHtml, /slack/i);
     assert.doesNotMatch(rejectedHtml, /type="password"/);

@@ -1,10 +1,10 @@
 export const EVENT_DATE = "2026-11-21";
 
 export const EVENT = {
-  name: "Innovation Galway × ElevenLabs",
-  tagline: "Building for the youth",
-  line: "A hackathon for students, by students.",
-  dateLabel: "Saturday 21 November 2026",
+  name: "Expedition Galway",
+  tagline: "Ship a project.",
+  line: "The in-person Expedition hackathon.",
+  dateLabel: "Dec 5 and 6, 2026",
   dateISO: EVENT_DATE,
   start: "10:00",
   end: "18:00",
@@ -18,20 +18,6 @@ export const EVENT = {
     "How can technology create better opportunities and experiences for young people?",
   hosts: ["Eve Kennedy", "Cristian Rotariu"],
   partners: [
-    {
-      name: "Innovation Galway",
-      note: "Innovation Ireland",
-      logo: "/art/partners/innovation-ireland.png",
-      logoWidth: 114,
-      logoHeight: 186,
-    },
-    {
-      name: "ElevenLabs",
-      logo: "/art/partners/elevenlabs.svg",
-      logoWidth: 694,
-      logoHeight: 90,
-    },
-    { name: "IdeasLab" },
     {
       name: "PorterShed",
       logo: "/art/partners/portershed-wordmark.png",

@@ -170,12 +170,22 @@ textarea {
   height: 36px;
 }
 
-.word {
-  color: var(--navy);
-  font-size: 1.15rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
   text-decoration: none;
+}
+
+.brand .ship {
+  width: 52px;
+  height: auto;
+}
+
+.brand .wordmark {
+  width: min(220px, 52vw);
+  height: auto;
 }
 
 .bar-row form {

@@ -75,10 +75,23 @@ test("maps a submission onto the YSWS fields and nothing else", () => {
     fields["Justification - Additional Justification"],
     [
       "Team members:\nCristian Rotariu\nEve Kennedy",
+      "How ElevenLabs was used:\n",
+      "How this helps young people:\nStudents can hear which session fits them.",
+    ].join("\n\n"),
+  );
+  const stored = buildAirtableFields({
+    ...validateSubmission(project).value,
+    elevenLabsUse: "We generated the narration with ElevenLabs.",
+  });
+  assert.equal(
+    stored["Justification - Additional Justification"],
+    [
+      "Team members:\nCristian Rotariu\nEve Kennedy",
       "How ElevenLabs was used:\nWe generated the narration with ElevenLabs.",
       "How this helps young people:\nStudents can hear which session fits them.",
     ].join("\n\n"),
   );
+  assert.equal(stored["Code URL"], fields["Code URL"]);
 });
 
 test("omits blank optional address lines", () => {
