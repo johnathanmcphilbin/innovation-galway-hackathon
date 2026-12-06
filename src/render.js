@@ -1,4 +1,4 @@
-import { displayName, isAdminEmail } from "./auth.js";
+import { displayName } from "./auth.js";
 import { asset } from "./assets.js";
 
 export function escapeHtml(value) {
@@ -14,7 +14,22 @@ function errorFor(errors, field) {
   return errors?.find((error) => error.field === field)?.message || "";
 }
 
-function layout({ title, body, robots, script = false, wide = false }) {
+function header(session) {
+  const account = session
+    ? `<form method="post" action="/auth/logout"><button class="link-action" type="submit">Sign out</button></form>`
+    : "";
+  return `<header class="bar">
+    <div class="bar-row">
+      <a class="mark" href="https://hackclub.com" target="_blank" rel="noopener noreferrer" aria-label="Hack Club">
+        <img src="/hackclub-flag.svg" alt="" width="64" height="36">
+      </a>
+      <a class="word" href="/">Innovation Galway</a>
+      ${account}
+    </div>
+  </header>`;
+}
+
+function layout({ title, body, robots, script = false, wide = false, gate = false, session = null }) {
   const pageTitle = title.includes("ElevenLabs")
     ? title
     : `${title} · Innovation Galway × ElevenLabs`;
@@ -29,7 +44,9 @@ function layout({ title, body, robots, script = false, wide = false }) {
   <link rel="stylesheet" href="${asset("/styles.css")}">
 </head>
 <body>
-  <main id="content"${wide ? ' class="wide"' : ""}>${body}</main>
+  ${header(session)}
+  <main id="content"${wide || gate ? ` class="${[wide ? "wide" : "", gate ? "gate" : ""].filter(Boolean).join(" ")}"` : ""}>${body}</main>
+  <p class="colophon">PorterShed, Galway · 21 November 2026, 10am–6pm</p>
   ${script ? `<script src="${asset("/form.js")}" defer></script>` : ""}
 </body>
 </html>`;
@@ -100,22 +117,20 @@ function field({
 
 function sessionBar(session) {
   if (!session) return "";
-  const review = isAdminEmail(session.email) ? `<a href="/admin">Review projects</a>` : "";
-  return `<div class="session">
-    <p>Signed in as ${escapeHtml(displayName(session))}.</p>
-    ${review}
-    <form method="post" action="/auth/logout"><button class="text-button" type="submit">Sign out</button></form>
-  </div>`;
+  return `<p class="signed">Signed in as ${escapeHtml(displayName(session))}.</p>`;
 }
 
 export function renderSignIn({ authError = "" } = {}) {
   return layout({
     title: "Innovation Galway × ElevenLabs",
-    body: `<h1>Innovation Galway × ElevenLabs</h1>
+    gate: true,
+    body: `<div class="card sheet">
+      <h1>Innovation Galway × ElevenLabs</h1>
       ${authError ? `<div class="error-summary" role="alert"><p>${escapeHtml(authError)}</p></div>` : ""}
       <p>Sign in with Hack Club to send in a project.</p>
-      <p><a class="button" href="/auth/login">Sign in with Hack Club</a></p>
-      <p class="hint">No Hack Club account? It takes a minute, you'll make one as you sign in.</p>`,
+      <p><a class="btn" href="/auth/login">Sign in with Hack Club</a></p>
+      <p class="hint">No Hack Club account? It takes a minute, you'll make one as you sign in.</p>
+    </div>`,
   });
 }
 
@@ -159,12 +174,13 @@ export function renderSubmit({ values, errors = [], formError = "", session = nu
       ${field({ id: "doing_well", name: "doing_well", label: "What are we doing well?", value: values.doing_well, required: true, multiline: true, error: err("doing_well") })}
       ${field({ id: "improve", name: "improve", label: "How can we improve?", value: values.improve, required: true, multiline: true, error: err("improve") })}
     </fieldset>
-    <button class="button" type="submit">Send in my project</button>
+    <button class="btn" type="submit">Send in my project</button>
   </form>`;
 
   return layout({
     title: "Innovation Galway × ElevenLabs",
     script: true,
+    session,
     body: `<h1>Innovation Galway × ElevenLabs</h1>
     ${sessionBar(session)}
     ${form}`,
@@ -174,22 +190,41 @@ export function renderSubmit({ values, errors = [], formError = "", session = nu
 export function renderSubmitThanks() {
   return layout({
     title: "Project submitted",
-    body: `<h1>Project submitted.</h1>
+    gate: true,
+    body: `<div class="card sheet">
+      <h1>Project submitted.</h1>
       <p>Thanks! We've got it. An organiser will review it.</p>
-      <p><a href="/submit">Back to the form</a></p>`,
+      <p><a class="btn" href="/submit">Back to the form</a></p>
+    </div>`,
   });
 }
 
 export function renderStatus({ title, heading, text }) {
   return layout({
     title,
-    body: `<h1>${escapeHtml(heading)}</h1>
+    gate: true,
+    body: `<div class="card sheet">
+      <h1>${escapeHtml(heading)}</h1>
       <p>${escapeHtml(text)}</p>
-      <p><a href="/submit">Back to the form</a></p>`,
+      <p><a class="btn" href="/submit">Back to the form</a></p>
+    </div>`,
   });
 }
 
-const STATUS_LABEL = { pending: "Pending", approved: "Approved", rejected: "Rejected" };
+const STATUS_LABEL = {
+  pending: "Pending",
+  approved: "Approved",
+  rejected: "Rejected",
+  changes_requested: "Needs changes",
+};
+
+const FILTERS = [
+  ["pending", "Pending"],
+  ["changes_requested", "Needs changes"],
+  ["approved", "Approved"],
+  ["rejected", "Rejected"],
+  ["all", "All"],
+];
 
 function safeHttpUrl(value) {
   try {
@@ -203,8 +238,26 @@ function safeHttpUrl(value) {
 
 function link(url) {
   const safe = safeHttpUrl(url);
-  if (!safe) return escapeHtml(url || "");
-  return `<a href="${escapeHtml(safe)}">${escapeHtml(safe)}</a>`;
+  if (!safe) return "Not given";
+  return `<a href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer">${escapeHtml(safe)}</a>`;
+}
+
+function queueHref(status, query) {
+  const params = new URLSearchParams();
+  if (status && status !== "pending") params.set("status", status);
+  const q = String(query || "").trim();
+  if (q) params.set("q", q);
+  const text = params.toString();
+  return text ? `/admin?${text}` : "/admin";
+}
+
+function detailHref(id, status, query) {
+  const params = new URLSearchParams();
+  if (status) params.set("status", status);
+  const q = String(query || "").trim();
+  if (q) params.set("q", q);
+  const text = params.toString();
+  return text ? `/admin/submissions/${id}?${text}` : `/admin/submissions/${id}`;
 }
 
 function formatWhen(value) {
@@ -227,110 +280,196 @@ function definition(label, value) {
 }
 
 function prose(label, value) {
-  return `<h3>${escapeHtml(label)}</h3><p class="prose">${escapeHtml(value || "")}</p>`;
+  const text = String(value ?? "").trim();
+  return `<h3>${escapeHtml(label)}</h3><p class="prose">${text ? escapeHtml(text) : "Not given"}</p>`;
 }
 
-function reviewForm(submission, { syncEnabled, actionError, draft }) {
-  if (submission.status !== "pending") {
-    const note = submission.reviewerFeedback
-      ? `<p class="prose">${escapeHtml(submission.reviewerFeedback)}</p>`
-      : "";
-    const when = submission.reviewedAt
-      ? `<p class="hint">Reviewed ${escapeHtml(formatWhen(submission.reviewedAt))}${submission.reviewerName ? ` by ${escapeHtml(submission.reviewerName)}` : ""}.</p>`
-      : "";
-    const syncError = submission.airtableError
-      ? `<p class="field-error">${escapeHtml(submission.airtableError)}</p>`
-      : "";
-    return `${when}${note}${syncError}`;
-  }
-  const message = actionError?.id === submission.id ? actionError.message : "";
-  const note = draft?.id === submission.id ? draft.note || "" : "";
-  const hours = draft?.id === submission.id ? draft.hours || "" : "";
-  return `<form method="post" action="/admin/submissions/${submission.id}">
-    ${message ? `<p class="field-error">${escapeHtml(message)}</p>` : ""}
-    ${field({
-      id: `note-${submission.id}`,
-      name: "note",
-      label: "Note",
-      value: note,
-      multiline: true,
-      rows: 3,
-      hint: "Optional. The person who sent this in does not see it here.",
-    })}
-    ${
-      syncEnabled
-        ? field({
-            id: `hours-${submission.id}`,
-            name: "approved_hours",
-            type: "number",
-            label: "Approved hours",
-            value: hours,
-            min: "0",
-            max: "200",
-            step: "0.01",
-            hint: "Needed to send an approval to the YSWS table.",
-          })
-        : ""
-    }
-    <div class="actions">
-      <button class="button" type="submit" name="decision" value="approve">Approve</button>
-      <button class="button secondary" type="submit" name="decision" value="reject">Reject</button>
-    </div>
-  </form>`;
+function statusTag(status) {
+  const label = STATUS_LABEL[status] || status;
+  return `<span class="status ${escapeHtml(status)}">${escapeHtml(label)}</span>`;
 }
 
-function submissionCard(submission, options) {
-  const status = STATUS_LABEL[submission.status] || submission.status;
-  const shot = submission.hasScreenshot
-    ? `<img class="shot" src="/admin/submissions/${submission.id}/screenshot" alt="Screenshot of ${escapeHtml(submission.projectName)}">`
-    : "";
-  const hosted = submission.screenshotUrl
-    ? `<p>Screenshot link: ${link(submission.screenshotUrl)}</p>`
-    : "";
-  return `<article class="card" id="submission-${submission.id}">
-    <div class="card-head">
-      <h2>${escapeHtml(submission.projectName)}</h2>
-      <p class="status ${escapeHtml(submission.status)}">${escapeHtml(status)}</p>
-    </div>
-    <p class="hint">Sent ${escapeHtml(formatWhen(submission.createdAt))}</p>
-    <dl>
-      ${definition("Name", escapeHtml(`${submission.firstName} ${submission.lastName}`.trim()))}
-      ${definition("Email", escapeHtml(submission.email))}
-      ${definition("Birthday", escapeHtml(submission.birthday || ""))}
-      ${definition("Address", `<span class="prose">${escapeHtml(formatAddress(submission))}</span>`)}
-      ${definition("Hack Club ID", escapeHtml(submission.hackclubId || ""))}
-      ${definition("Code", link(submission.codeUrl))}
-      ${definition("Playable", link(submission.playableUrl))}
-    </dl>
-    ${shot}
-    ${hosted}
-    ${prose("Description", submission.description)}
-    ${prose("Team members", submission.teamMembers)}
-    ${prose("How they used ElevenLabs", submission.elevenLabsUse)}
-    ${prose("How it helps young people", submission.youthImpact)}
-    ${prose("How they heard about this", submission.howHeard)}
-    ${prose("What we are doing well", submission.doingWell)}
-    ${prose("How we can improve", submission.improve)}
-    ${reviewForm(submission, options)}
-  </article>`;
+function personName(submission) {
+  return `${submission.firstName || ""} ${submission.lastName || ""}`.trim();
 }
 
-export function renderAdmin({ submissions, session, syncEnabled = false, actionError = null, draft = null }) {
-  const count = submissions.length;
-  const list = count
-    ? submissions.map((submission) => submissionCard(submission, { syncEnabled, actionError, draft })).join("")
-    : `<p>No projects yet.</p>`;
+export function renderQueue({ submissions, counts, status = "pending", query = "", session }) {
+  const tabs = FILTERS.map(([value, label]) => {
+    const current = value === status ? ' aria-current="page"' : "";
+    const count = counts?.[value] ?? 0;
+    return `<a href="${escapeHtml(queueHref(value, query))}"${current}>${escapeHtml(label)} <span class="count">${count}</span></a>`;
+  }).join("");
+  const q = String(query || "").trim();
+  const shown = submissions.length;
+  const summary = q
+    ? `${shown === 1 ? "1 match" : `${shown} matches`}, oldest first.`
+    : `${shown === 1 ? "1 project" : `${shown} projects`}, oldest first.`;
+  const list = submissions.length
+    ? `<ul class="queue">${submissions
+        .map((submission) => {
+          return `<li><a class="qi ${escapeHtml(submission.status)}" href="${escapeHtml(detailHref(submission.id, status, q))}">
+            <span class="qi-project">${escapeHtml(submission.projectName)}</span>
+            ${statusTag(submission.status)}
+            <span>${escapeHtml(personName(submission))}</span>
+            <span class="qi-time">${escapeHtml(formatWhen(submission.createdAt))}</span>
+          </a></li>`;
+        })
+        .join("")}</ul>`
+    : `<p class="empty">${q ? "Nothing matches." : "Nothing in this list."}</p>`;
   return layout({
     title: "Review",
     robots: "noindex",
     wide: true,
+    session,
     body: `<h1>Review</h1>
-      <div class="session">
-        <p>Signed in as ${escapeHtml(displayName(session))}.</p>
-        <a href="/submit">Project form</a>
-        <form method="post" action="/auth/logout"><button class="text-button" type="submit">Sign out</button></form>
-      </div>
-      <p>${count === 1 ? "1 project" : `${count} projects`}, newest first.</p>
+      ${sessionBar(session)}
+      <div class="tabs">${tabs}</div>
+      <form class="search" method="get" action="/admin">
+        <input type="hidden" name="status" value="${escapeHtml(status)}">
+        <div class="field">
+          <label for="q">Search</label>
+          <input id="q" type="search" name="q" value="${escapeHtml(q)}" maxlength="80">
+        </div>
+        <button class="btn btn-plain" type="submit">Search</button>
+      </form>
+      <p class="signed">${escapeHtml(summary)}</p>
       ${list}`,
+  });
+}
+
+function decisionForm(submission, { syncEnabled, errors, draft }) {
+  const err = (name) => errorFor(errors, name);
+  return `<form method="post" action="/admin/submissions/${submission.id}">
+    <fieldset id="decision">
+      <legend>Decision</legend>
+      <p class="signed">${submission.reviewedAt ? "A new decision replaces the current one." : "Approve, reject, or ask for changes."}</p>
+      ${errorSummary(errors)}
+      ${field({
+        id: "note",
+        name: "note",
+        label: "Reason",
+        value: draft?.note || "",
+        required: true,
+        multiline: true,
+        rows: 3,
+        maxlength: 400,
+        error: err("note"),
+        hint: "Required. A short reason, saved with the decision.",
+      })}
+      ${
+        syncEnabled
+          ? field({
+              id: "approved_hours",
+              name: "approved_hours",
+              type: "number",
+              label: "Approved hours",
+              value: draft?.hours || "",
+              min: "0",
+              max: "200",
+              step: "0.01",
+              error: err("approved_hours"),
+              hint: "Needed when you approve, to send this to the YSWS table.",
+            })
+          : ""
+      }
+      ${err("decision") ? `<p class="field-error">${escapeHtml(err("decision"))}</p>` : ""}
+      <div class="actions">
+        <button class="btn" type="submit" name="decision" value="approve">Approve</button>
+        <button class="btn btn-outline" type="submit" name="decision" value="changes">Needs changes</button>
+        <button class="btn btn-danger" type="submit" name="decision" value="reject">Reject</button>
+      </div>
+    </fieldset>
+  </form>`;
+}
+
+function historyItem(event) {
+  const who = [event.reviewerName, event.reviewerEmail].filter(Boolean).join(" · ");
+  const reason = String(event.reason || "").trim();
+  return `<li>
+    <p>${statusTag(event.status)}</p>
+    <p class="signed">${escapeHtml(who)} · ${escapeHtml(formatWhen(event.createdAt))}</p>
+    <p class="prose">${reason ? escapeHtml(reason) : "No reason was recorded."}</p>
+  </li>`;
+}
+
+function historyBlock(submission, events) {
+  const items = events?.length
+    ? events
+    : submission.reviewedAt
+      ? [
+          {
+            status: submission.status,
+            reviewerName: submission.reviewerName || "Unknown",
+            reviewerEmail: submission.reviewerEmail || "",
+            reason: submission.reviewerFeedback || "",
+            createdAt: submission.reviewedAt,
+          },
+        ]
+      : [];
+  if (!items.length) return `<h2>Record</h2><p>No decision yet.</p>`;
+  return `<h2>Record</h2><ol class="history">${items.map(historyItem).join("")}</ol>`;
+}
+
+function shotBlock(submission) {
+  const parts = [];
+  if (submission.hasScreenshot) {
+    parts.push(
+      `<img class="shot" src="/admin/submissions/${submission.id}/screenshot" alt="Screenshot of ${escapeHtml(submission.projectName)}">`,
+    );
+  }
+  if (submission.screenshotUrl) {
+    parts.push(`<p>Screenshot link: ${link(submission.screenshotUrl)}</p>`);
+  }
+  if (!parts.length) parts.push("<p>Not given</p>");
+  return parts.join("");
+}
+
+export function renderReview({ submission, events = [], session, syncEnabled = false, errors = [], draft = null, backStatus = "pending", backQuery = "" }) {
+  const decided = submission.reviewedAt
+    ? `<p class="signed">${escapeHtml(STATUS_LABEL[submission.status] || submission.status)} by ${escapeHtml(submission.reviewerName || "Unknown")}${submission.reviewerEmail ? ` · ${escapeHtml(submission.reviewerEmail)}` : ""} · ${escapeHtml(formatWhen(submission.reviewedAt))}</p>`
+    : `<p class="signed">Waiting for a decision.</p>`;
+  const sync = !syncEnabled
+    ? ""
+    : submission.airtableError
+      ? `<p class="field-error">${escapeHtml(submission.airtableError)}</p>`
+      : submission.airtableRecordId
+        ? `<p class="signed">Sent to the YSWS table.</p>`
+        : "";
+  return layout({
+    title: submission.projectName || "Review",
+    robots: "noindex",
+    wide: true,
+    session,
+    body: `<p><a class="link-action" href="${escapeHtml(queueHref(backStatus, backQuery))}">Queue</a></p>
+      <h1>${escapeHtml(submission.projectName)}</h1>
+      <p>${statusTag(submission.status)} <span class="signed">Sent ${escapeHtml(formatWhen(submission.createdAt))}</span></p>
+      ${decided}
+      ${sync}
+      <div class="card">
+        <dl>
+          ${definition("Name", escapeHtml(personName(submission)) || "Not given")}
+          ${definition("Email", escapeHtml(submission.email || "Not given"))}
+          ${definition("Birthday", escapeHtml(submission.birthday || "Not given"))}
+          ${definition("Address", `<span class="prose">${escapeHtml(formatAddress(submission) || "Not given")}</span>`)}
+          ${definition("Hack Club ID", escapeHtml(submission.hackclubId || "Not given"))}
+          ${submission.githubUsername ? definition("GitHub", escapeHtml(submission.githubUsername)) : ""}
+          ${submission.hackatimeId ? definition("Hackatime", escapeHtml(submission.hackatimeId)) : ""}
+          ${definition("Code", link(submission.codeUrl))}
+          ${definition("Demo", link(submission.playableUrl))}
+        </dl>
+      </div>
+      <div class="card">
+        <h2>What they sent</h2>
+        ${shotBlock(submission)}
+        ${prose("Description", submission.description)}
+        ${prose("Team members", submission.teamMembers)}
+        ${prose("How you used ElevenLabs", submission.elevenLabsUse)}
+        ${prose("How it helps young people", submission.youthImpact)}
+        ${prose("How did you hear about this?", submission.howHeard)}
+        ${prose("What are we doing well?", submission.doingWell)}
+        ${prose("How can we improve?", submission.improve)}
+      </div>
+      ${decisionForm(submission, { syncEnabled, errors, draft })}
+      <div class="card">${historyBlock(submission, events)}</div>`,
   });
 }

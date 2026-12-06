@@ -163,15 +163,26 @@ test("ignores a GitHub profile URL because the form does not ask for one", () =>
   assert.equal(result.value.githubUsername, null);
 });
 
-test("approve can omit the note, and hours are required only when sending to the YSWS table", () => {
-  const plain = validateAdminAction({ decision: "approve", note: "  " });
+test("a decision needs a short reason, and hours are required only when sending an approval to the YSWS table", () => {
+  const missing = validateAdminAction({ decision: "approve", note: "  " });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.errors[0].field, "note");
+
+  const plain = validateAdminAction({ decision: "approve", note: "Ship it." });
   assert.equal(plain.ok, true, JSON.stringify(plain.errors));
-  assert.equal(plain.note, null);
+  assert.equal(plain.note, "Ship it.");
   assert.equal(plain.approvedHours, null);
 
-  const needsHours = validateAdminAction({ decision: "approve" }, { requireHours: true });
+  const needsHours = validateAdminAction({ decision: "approve", note: "Ship it." }, { requireHours: true });
   assert.equal(needsHours.ok, false);
   assert.equal(needsHours.errors[0].field, "approved_hours");
+
+  const changes = validateAdminAction(
+    { decision: "changes", note: "Demo link 404s." },
+    { requireHours: true },
+  );
+  assert.equal(changes.ok, true, JSON.stringify(changes.errors));
+  assert.equal(changes.decision, "changes");
 
   const withHours = validateAdminAction(
     { decision: "reject", note: "Not finished yet.", approved_hours: "" },

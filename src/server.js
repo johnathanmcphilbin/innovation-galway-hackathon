@@ -27,13 +27,15 @@ import {
   getSubmission,
   insertSubmission,
   isDbUnavailable,
+  listReviewEvents,
   listSubmissions,
   migrate,
   recordAirtablePush,
   reviewSubmission,
+  submissionCounts,
 } from "./db.js";
 import { createRateLimiter } from "./rate-limit.js";
-import { renderAdmin, renderSignIn, renderStatus, renderSubmit, renderSubmitThanks } from "./render.js";
+import { renderQueue, renderReview, renderSignIn, renderStatus, renderSubmit, renderSubmitThanks } from "./render.js";
 import { MAX_SCREENSHOT_BYTES, inspectScreenshot } from "./screenshot.js";
 import { prefillFromSession, validateAdminAction, validateSubmission } from "./validate.js";
 
@@ -123,6 +125,16 @@ function requireParticipant(req, res, next) {
   next();
 }
 
+function notFound(res) {
+  res.status(404).type("html").send(
+    renderStatus({
+      title: "Not found",
+      heading: "That page isn't here.",
+      text: "The home page has the project form.",
+    }),
+  );
+}
+
 function requireAdmin(req, res, next) {
   const session = currentSession(req);
   if (!session) {
@@ -130,17 +142,26 @@ function requireAdmin(req, res, next) {
     return;
   }
   if (!isAdminEmail(session.email)) {
-    res.status(403).type("html").send(
-      renderStatus({
-        title: "Organisers only",
-        heading: "Organisers only.",
-        text: "This review page is for the people running the hackathon.",
-      }),
-    );
+    notFound(res);
     return;
   }
   req.admin = session;
   next();
+}
+
+const REVIEW_FILTERS = new Set(["pending", "approved", "rejected", "changes_requested", "all"]);
+
+function reviewFilter(req) {
+  const raw = typeof req.query.status === "string" ? req.query.status : "pending";
+  const status = REVIEW_FILTERS.has(raw) ? raw : "pending";
+  const query = typeof req.query.q === "string" ? req.query.q : "";
+  return { status, query };
+}
+
+function decisionStatus(decision) {
+  if (decision === "approve") return "approved";
+  if (decision === "changes") return "changes_requested";
+  return "rejected";
 }
 
 app.get("/health", (_req, res) => {
@@ -291,13 +312,19 @@ app.use("/admin", requireAdmin);
 app.get(
   "/admin",
   asyncRoute(async (req, res) => {
+    const filter = reviewFilter(req);
     try {
-      const submissions = await listSubmissions("all");
+      const [submissions, counts] = await Promise.all([
+        listSubmissions(filter),
+        submissionCounts(),
+      ]);
       res.type("html").send(
-        renderAdmin({
+        renderQueue({
           submissions,
+          counts,
+          status: filter.status,
+          query: filter.query,
           session: req.admin,
-          syncEnabled: airtableSyncEnabled(),
         }),
       );
     } catch (error) {
@@ -305,8 +332,48 @@ app.get(
       console.error(`Review list failed (${error.code || error.name || "error"})`);
       res.status(unavailable ? 503 : 500).type("html").send(
         renderStatus({
-          title: "Review isn't available",
-          heading: "The review list isn't available right now.",
+          title: "Not available",
+          heading: "The list isn't available right now.",
+          text: "Try again in a moment.",
+        }),
+      );
+    }
+  }),
+);
+
+app.get(
+  "/admin/submissions/:id",
+  asyncRoute(async (req, res) => {
+    const id = submissionId(req);
+    if (!id) {
+      notFound(res);
+      return;
+    }
+    const filter = reviewFilter(req);
+    try {
+      const submission = await getSubmission(id);
+      if (!submission) {
+        notFound(res);
+        return;
+      }
+      const events = await listReviewEvents(id);
+      res.type("html").send(
+        renderReview({
+          submission,
+          events,
+          session: req.admin,
+          syncEnabled: airtableSyncEnabled(),
+          backStatus: filter.status,
+          backQuery: filter.query,
+        }),
+      );
+    } catch (error) {
+      const unavailable = error.code === "DB_CONFIG" || isDbUnavailable(error);
+      console.error(`Review detail failed (${error.code || error.name || "error"})`);
+      res.status(unavailable ? 503 : 500).type("html").send(
+        renderStatus({
+          title: "Not available",
+          heading: "The list isn't available right now.",
           text: "Try again in a moment.",
         }),
       );
@@ -347,41 +414,43 @@ app.post(
   asyncRoute(async (req, res) => {
     const id = submissionId(req);
     if (!id) {
-      res.status(404).type("html").send(
-        renderStatus({ title: "Not found", heading: "That project isn't here.", text: "Go back to the review list." }),
-      );
+      notFound(res);
       return;
     }
     const sync = airtableSyncEnabled();
     const decision = validateAdminAction(req.body || {}, { requireHours: sync });
-    const show = async (status, message) => {
-      const submissions = await listSubmissions("all");
-      res.status(status).type("html").send(
-        renderAdmin({
-          submissions,
+    const draft = {
+      note: typeof req.body?.note === "string" ? req.body.note : "",
+      hours: typeof req.body?.approved_hours === "string" ? req.body.approved_hours : "",
+    };
+    const submission = await getSubmission(id);
+    if (!submission) {
+      notFound(res);
+      return;
+    }
+    if (!decision.ok) {
+      const events = await listReviewEvents(id);
+      res.status(422).type("html").send(
+        renderReview({
+          submission,
+          events,
           session: req.admin,
           syncEnabled: sync,
-          actionError: { id, message },
-          draft: {
-            id,
-            note: typeof req.body?.note === "string" ? req.body.note : "",
-            hours: typeof req.body?.approved_hours === "string" ? req.body.approved_hours : "",
-          },
+          errors: decision.errors,
+          draft,
         }),
       );
-    };
-    if (!decision.ok) {
-      await show(422, decision.errors[0].message);
       return;
     }
     const updated = await reviewSubmission(id, {
-      status: decision.decision === "approve" ? "approved" : "rejected",
+      status: decisionStatus(decision.decision),
       reviewerName: displayName(req.admin),
+      reviewerEmail: req.admin.email,
       note: decision.note,
       approvedHours: decision.decision === "approve" ? decision.approvedHours : null,
     });
     if (!updated) {
-      await show(409, "That project was already reviewed.");
+      notFound(res);
       return;
     }
     if (decision.decision === "approve" && sync) {
@@ -404,18 +473,12 @@ app.post(
         });
       }
     }
-    res.redirect(303, "/admin");
+    res.redirect(303, `/admin/submissions/${id}`);
   }),
 );
 
 app.use("/admin", (_req, res) => {
-  res.status(404).type("html").send(
-    renderStatus({
-      title: "Not found",
-      heading: "That page isn't here.",
-      text: "The review list is the admin home.",
-    }),
-  );
+  notFound(res);
 });
 
 app.use((req, res) => {

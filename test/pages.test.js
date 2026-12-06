@@ -109,6 +109,8 @@ test("public pages render the event and the forms", async () => {
     assert.doesNotMatch(home.html, /slack/i);
     assert.doesNotMatch(home.html, /\/admin/);
     assert.doesNotMatch(home.html, /type="password"/);
+    assert.match(home.html, /hackclub-flag\.svg/);
+    assert.doesNotMatch(home.html, /fonts\.googleapis|fonts\.gstatic|cdn\.|woff2|flag-orpheus/);
 
     const signup = await fetch(`http://127.0.0.1:${port}/signup`, { redirect: "manual" });
     assert.equal(signup.status, 302);
@@ -222,15 +224,19 @@ test("public pages render the event and the forms", async () => {
     }
 
     assert.match(home.html, /styles\.css\?v=[0-9a-f]{12}/);
-    assert.doesNotMatch(home.html, /\.png|\.svg|woff2/);
     const version = home.html.match(/styles\.css\?v=([0-9a-f]{12})/)[1];
 
     const css = await get("/styles.css");
     assert.equal(css.status, 200);
     assert.match(css.type, /css/);
+    assert.match(css.html, /Phantom Sans/);
+    assert.match(css.html, /wave-texture\.jpg/);
+    assert.doesNotMatch(css.html, /fonts\.google/);
     assert.match(css.cache, /max-age=0/);
     assert.match(css.cache, /must-revalidate/);
     assert.doesNotMatch(css.cache, /immutable/);
+    assert.equal((await fetch(`http://127.0.0.1:${port}/hackclub-flag.svg`)).status, 200);
+    assert.equal((await fetch(`http://127.0.0.1:${port}/fonts/PhantomSans-Bold.ttf`)).status, 200);
 
     const versioned = await fetch(`http://127.0.0.1:${port}/styles.css?v=${version}`);
     assert.equal(versioned.status, 200);

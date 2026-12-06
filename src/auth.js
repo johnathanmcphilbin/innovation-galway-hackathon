@@ -92,17 +92,8 @@ export function requestedScopes(env = process.env) {
   return text(env.HCA_SCOPES) || HCA_SCOPES;
 }
 
-export function adminEmailSet(env = process.env) {
-  const raw = env.ADMIN_EMAILS;
-  const extras = typeof raw === "string" ? raw.split(",") : [];
-  return new Set(
-    [DEFAULT_ADMIN_EMAIL, ...extras].map((email) => email.trim().toLowerCase()).filter(Boolean),
-  );
-}
-
-export function isAdminEmail(email, env = process.env) {
-  const value = text(email).toLowerCase();
-  return Boolean(value) && adminEmailSet(env).has(value);
+export function isAdminEmail(email) {
+  return text(email).toLowerCase() === DEFAULT_ADMIN_EMAIL;
 }
 
 export function safeNext(value) {
@@ -111,9 +102,9 @@ export function safeNext(value) {
 }
 
 export function destinationAfterLogin(identity, requested) {
-  if (isAdminEmail(identity?.email)) return "/admin";
   const next = safeNext(requested);
-  return next === "/" || next === "/admin" ? "/submit" : next;
+  if (next === "/admin") return isAdminEmail(identity?.email) ? "/admin" : "/submit";
+  return next === "/" ? "/submit" : next;
 }
 
 export function displayName(identity) {

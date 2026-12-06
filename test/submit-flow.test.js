@@ -77,7 +77,7 @@ test("submissions and screenshots stay in Postgres and nothing reaches Airtable"
   try {
     await withDbLock(async () => {
     await migrate();
-    await getPool().query("TRUNCATE submissions RESTART IDENTITY");
+    await getPool().query("TRUNCATE submissions RESTART IDENTITY CASCADE");
     const submitted = await fetch(`${base}/submit`, {
       method: "POST",
       headers: { cookie: teenCookie() },

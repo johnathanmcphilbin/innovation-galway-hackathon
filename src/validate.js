@@ -499,10 +499,10 @@ export function validateAdminAction(input, { requireHours = false } = {}) {
   const src = input && typeof input === "object" ? input : {};
   const errors = [];
   const decision = asString(src.decision).trim();
-  if (decision !== "approve" && decision !== "reject") {
-    errors.push({ field: "decision", message: "Choose approve or reject." });
+  if (decision !== "approve" && decision !== "reject" && decision !== "changes") {
+    errors.push({ field: "decision", message: "Choose approve, reject, or needs changes." });
   }
-  const noteResult = cleanOptionalMultiline(src.note, { max: 2000, label: "Note" });
+  const noteResult = cleanMultiline(src.note, { min: 2, max: 400, label: "Reason" });
   if (noteResult.error) errors.push({ field: "note", message: noteResult.error });
 
   let approvedHours = null;
