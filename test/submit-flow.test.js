@@ -45,10 +45,6 @@ function submissionForm({ file, filename = "shot.png", type = "image/png", proje
   form.set("playable_url", "https://voice-guide.example.com/");
   form.set("description", "A voice guide that tells a student which session fits them.");
   form.set("team_members", "Cristian Rotariu");
-  form.set("youth_impact", "Students can hear which session fits them.");
-  form.set("how_heard", "A teacher");
-  form.set("doing_well", "The brief is specific.");
-  form.set("improve", "Put the timetable up sooner.");
   form.set("address1", "15 Market St");
   form.set("city", "Galway");
   form.set("country", "Ireland");

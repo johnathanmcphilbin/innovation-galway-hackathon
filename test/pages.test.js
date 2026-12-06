@@ -155,6 +155,7 @@ test("public pages render the event and the forms", async () => {
     assert.doesNotMatch(submitHtml, /<details|Address, if you want/);
     assert.doesNotMatch(submitHtml, /\/admin/);
     assert.doesNotMatch(submitHtml, /elevenlabs_use|ElevenLabs|Innovation Galway/);
+    assert.doesNotMatch(submitHtml, /youth_impact|How it helps young people|How did you hear about this|What are we doing well|How can we improve|<legend>Feedback<\/legend>/);
     for (const name of [
       "project_name",
       "birthday",
@@ -164,7 +165,6 @@ test("public pages render the event and the forms", async () => {
       "screenshot_url",
       "description",
       "team_members",
-      "youth_impact",
       "address1",
       "address2",
       "city",

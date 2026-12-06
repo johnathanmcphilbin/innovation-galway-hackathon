@@ -1,11 +1,8 @@
 export const DEFAULT_REVIEWER_NAME = "Johnathan Mc philbin";
 export const HACKATHON_WHEN = "Dec 5 and 6 2026";
 
-export function formatJustification({ teamMembers, youthImpact }) {
-  return [
-    `Team members:\n${String(teamMembers).trim()}`,
-    `How this helps young people:\n${String(youthImpact).trim()}`,
-  ].join("\n\n");
+export function formatJustification({ teamMembers }) {
+  return `Team members:\n${String(teamMembers).trim()}`;
 }
 
 export function hackatimeProjectLine(projectName) {

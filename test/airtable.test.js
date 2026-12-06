@@ -48,13 +48,10 @@ test("maps a submission onto the YSWS fields and nothing else", () => {
     "Description",
     "Email",
     "First Name",
-    "How can we improve?",
-    "How did you hear about this?",
     "Justification - Additional Justification",
     "Last Name",
     "Playable URL",
     "Screenshot",
-    "What are we doing well?",
     "ZIP / Postal Code",
   ]);
 
@@ -73,10 +70,7 @@ test("maps a submission onto the YSWS fields and nothing else", () => {
   assert.equal(fields["State / Province"], undefined);
   assert.equal(
     fields["Justification - Additional Justification"],
-    [
-      "Team members:\nCristian Rotariu\nEve Kennedy",
-      "How this helps young people:\nStudents can hear which session fits them.",
-    ].join("\n\n"),
+    "Team members:\nCristian Rotariu\nEve Kennedy",
   );
   const stored = buildAirtableFields({
     ...validateSubmission(project).value,

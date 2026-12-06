@@ -58,10 +58,6 @@ function form(project = "Voice guide") {
   body.set("screenshot_url", "https://images.example.com/shot.png");
   body.set("description", "A voice guide that tells a student which session fits them.");
   body.set("team_members", "Cristian Rotariu");
-  body.set("youth_impact", "Students can hear which session fits them.");
-  body.set("how_heard", "A teacher");
-  body.set("doing_well", "The brief is specific.");
-  body.set("improve", "Put the timetable up sooner.");
   body.set("address1", "15 Market St");
   body.set("address2", "Flat 2");
   body.set("city", "Galway");
@@ -144,8 +140,19 @@ test("admin review is private, and approval stays in Postgres unless the flag is
       assert.match(html, /H91 TCX3/);
       assert.match(html, /ident!teen/);
       assert.match(html, /https:\/\/github.com\/cristian\/voice-guide/);
-      assert.match(html, /Students can hear which session fits them/);
+      assert.doesNotMatch(html, /How it helps young people|How did you hear about this|What are we doing well|How can we improve/);
       assert.doesNotMatch(html, /elevenlabs_use|How you used ElevenLabs/);
+      await getPool().query(
+        "UPDATE submissions SET youth_impact = $1, how_heard = $2, doing_well = $3, improve = $4 WHERE id = 1",
+        ["Students can hear which session fits them.", "A teacher", "The brief is specific.", "Put the timetable up sooner."],
+      );
+      const older = await fetch(`${base}/admin/submissions/1`, { headers: { cookie: cookie(organiser) } });
+      const olderHtml = await older.text();
+      assert.match(olderHtml, /How it helps young people/);
+      assert.match(olderHtml, /Students can hear which session fits them/);
+      assert.match(olderHtml, /How did you hear about this/);
+      assert.match(olderHtml, /What are we doing well/);
+      assert.match(olderHtml, /How can we improve/);
       await getPool().query("UPDATE submissions SET elevenlabs_use = $1 WHERE id = 1", [
         "Narration for the guide.",
       ]);

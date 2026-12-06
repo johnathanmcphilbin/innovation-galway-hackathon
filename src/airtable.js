@@ -97,12 +97,12 @@ function participantFields(submission, { includeScreenshotUrl }) {
     Email: submission.email,
     Description: submission.description,
     Birthday: submission.birthday,
-    "How did you hear about this?": submission.howHeard,
-    "What are we doing well?": submission.doingWell,
-    "How can we improve?": submission.improve,
     "Justification - Additional Justification": formatJustification(submission),
     ...addressFields(submission),
   };
+  putText(fields, "How did you hear about this?", submission.howHeard);
+  putText(fields, "What are we doing well?", submission.doingWell);
+  putText(fields, "How can we improve?", submission.improve);
   putText(fields, "GitHub Username", submission.githubUsername);
   if (includeScreenshotUrl && submission.screenshotUrl) {
     fields.Screenshot = [{ url: submission.screenshotUrl }];

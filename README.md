@@ -47,7 +47,7 @@ The sign-in request asks for `openid profile email name birthdate address`. Birt
 
 On approve, the writer sends these fields and no others:
 
-- Code URL, Playable URL, How did you hear about this?, What are we doing well?, How can we improve?, First Name, Last Name, Email, Description, GitHub Username, Birthday
+- Code URL, Playable URL, First Name, Last Name, Email, Description, GitHub Username, Birthday
 - Address (Line 1), Address (Line 2), City, State / Province, Country, ZIP / Postal Code, when present
 - Screenshot, either as an uploaded attachment or `[{ url }]` when the student pasted a link and did not upload a file
 - Optional - Override Hours Spent (the approved hours)
@@ -68,7 +68,7 @@ Reviewed at uses Europe/Dublin.
 - Justification - Specific Technical Features
 - Justification - Deflation Justification
 - Justification - Alternate Tracking Method, when a line is generated: `In-person attendance at Expedition Galway, PorterShed, Dec 5 and 6 2026`
-- Justification - Additional Justification: team members, then how the project helps young people
+- Justification - Additional Justification: team members. How did you hear about this?, What are we doing well?, and How can we improve? are written only when an older row still has an answer.
 
 It does not write Automation - Unified Justification (a formula Airtable fills from the other fields), Automation - Submit to Unified YSWS, Automation - Error, Automation - First Submitted At, Automation - Last Updated At, Automation - YSWS Record ID, or any Loops field. It does not create tables or fields, and it does not read or write any other base.
 
