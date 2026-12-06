@@ -37,7 +37,7 @@ import {
 import { createRateLimiter } from "./rate-limit.js";
 import { renderQueue, renderReview, renderSignIn, renderStatus, renderSubmit, renderSubmitThanks } from "./render.js";
 import { MAX_SCREENSHOT_BYTES, inspectScreenshot } from "./screenshot.js";
-import { prefillFromSession, validateAdminAction, validateSubmission } from "./validate.js";
+import { validateAdminAction, validateSubmission } from "./validate.js";
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
 
@@ -236,11 +236,7 @@ app.get(["/", "/submit"], (req, res) => {
     res.type("html").send(renderSignIn({ authError }));
     return;
   }
-  const values = prefillFromSession(session);
-  const prefilled = Boolean(
-    values.first_name || values.last_name || values.email || values.birthday || values.address1 || values.city,
-  );
-  res.type("html").send(renderSubmit({ values, session, prefilled }));
+  res.type("html").send(renderSubmit({ values: {}, session }));
 });
 
 app.get(["/signup", "/signup/thanks"], (_req, res) => {
@@ -270,6 +266,7 @@ app.post(
     const fileError = req.screenshotError || (inspected && !inspected.ok ? inspected.error : "");
     const result = validateSubmission(req.body || {}, {
       hasScreenshot: Boolean(fileError || inspected?.ok),
+      identity: session,
     });
     if (fileError) {
       result.errors.push({ field: "screenshot", message: fileError });

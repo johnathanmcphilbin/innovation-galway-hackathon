@@ -99,11 +99,48 @@ const project = {
   zip: "H91 TCX3",
 };
 
+function ship(input, options = {}) {
+  const { identity, ...rest } = options;
+  return validateSubmission(input, {
+    ...rest,
+    identity: identity || {
+      givenName: input.first_name,
+      familyName: input.last_name,
+      email: input.email,
+      birthdate: input.birthday,
+      address1: input.address1,
+      address2: input.address2,
+      city: input.city,
+      state: input.state,
+      country: input.country,
+      zip: input.zip,
+      phone: input.phone,
+      slackId: input.slack_id,
+      verificationStatus: input.verification_status,
+    },
+  });
+}
+
 test("accepts a project submission and keeps optional address lines empty", () => {
-  const result = validateSubmission({
+  const result = ship({
     ...project,
+    first_name: "Spoofed",
     github_username: "@cristian",
     hackatime_id: "hack_123",
+  }, {
+    identity: {
+      givenName: "Cristian",
+      familyName: "Rotariu",
+      email: "Cristian@Example.com",
+      birthdate: "2008-04-02",
+      address1: "15 Market St",
+      city: "Galway",
+      country: "Ireland",
+      zip: "H91 TCX3",
+      phone: "+353871234567",
+      slackId: "U123",
+      verificationStatus: "verified",
+    },
   });
   assert.equal(result.ok, true, JSON.stringify(result.errors));
   assert.equal(result.value.email, "cristian@example.com");
@@ -117,6 +154,10 @@ test("accepts a project submission and keeps optional address lines empty", () =
   assert.equal(result.value.country, "Ireland");
   assert.equal(result.value.zip, "H91 TCX3");
   assert.equal(result.value.birthday, "2008-04-02");
+  assert.equal(result.value.firstName, "Cristian");
+  assert.equal(result.value.phone, "+353871234567");
+  assert.equal(result.value.slackId, "U123");
+  assert.equal(result.value.verificationStatus, "verified");
   assert.equal(result.value.elevenLabsUse, "");
   assert.equal(result.value.youthImpact, "");
   assert.equal(result.value.howHeard, "");
@@ -124,38 +165,35 @@ test("accepts a project submission and keeps optional address lines empty", () =
   assert.equal(result.value.improve, "");
 });
 
-test("requires address line 1, city, country, and ZIP or postcode", () => {
-  const result = validateSubmission({
+test("a missing Hack Club address does not block the project", () => {
+  const result = ship({
     ...project,
     address1: " ",
     city: "",
     country: "",
     zip: "",
   });
-  assert.equal(result.ok, false);
-  const fields = result.errors.map((error) => error.field);
-  assert.ok(fields.includes("address1"));
-  assert.ok(fields.includes("city"));
-  assert.ok(fields.includes("country"));
-  assert.ok(fields.includes("zip"));
-  assert.equal(fields.includes("address2"), false);
-  assert.equal(fields.includes("state"), false);
+  assert.equal(result.ok, true, JSON.stringify(result.errors));
+  assert.equal(result.value.address1, null);
+  assert.equal(result.value.city, null);
+  assert.equal(result.value.country, null);
+  assert.equal(result.value.zip, null);
 });
 
 test("accepts an uploaded screenshot without a screenshot URL", () => {
-  const result = validateSubmission({ ...project, screenshot_url: "" }, { hasScreenshot: true });
+  const result = ship({ ...project, screenshot_url: "" }, { hasScreenshot: true });
   assert.equal(result.ok, true, JSON.stringify(result.errors));
   assert.equal(result.value.screenshotUrl, null);
 });
 
 test("requires a screenshot file or a public screenshot URL", () => {
-  const result = validateSubmission({ ...project, screenshot_url: "" });
+  const result = ship({ ...project, screenshot_url: "" });
   assert.equal(result.ok, false);
   assert.ok(result.errors.some((error) => error.field === "screenshot"));
 });
 
 test("ignores a GitHub profile URL because the form does not ask for one", () => {
-  const result = validateSubmission({
+  const result = ship({
     ...project,
     github_username: "https://github.com/EveKen/",
   });
@@ -194,7 +232,7 @@ test("a decision needs a short reason, and hours are required only when sending 
 });
 
 test("rejects submission links that are not public http(s) urls", () => {
-  const result = validateSubmission({
+  const result = ship({
     ...project,
     code_url: "javascript:alert(1)",
     playable_url: "localhost/demo",

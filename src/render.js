@@ -134,25 +134,12 @@ export function renderSignIn({ authError = "" } = {}) {
   });
 }
 
-export function renderSubmit({ values, errors = [], formError = "", session = null, prefilled = false }) {
+export function renderSubmit({ values, errors = [], formError = "", session = null }) {
   const err = (name) => errorFor(errors, name);
   const form = `<form class="form" method="post" action="/submit" enctype="multipart/form-data" novalidate>
     ${formBanner(formError)}
     ${errorSummary(errors)}
-    <fieldset>
-      <legend>You</legend>
-      ${prefilled ? `<p class="hint">We filled these in from your Hack Club account. Change anything that's wrong.</p>` : ""}
-      ${field({ id: "first_name", name: "first_name", label: "First name", value: values.first_name, required: true, autocomplete: "given-name", error: err("first_name"), maxlength: 80 })}
-      ${field({ id: "last_name", name: "last_name", label: "Last name", value: values.last_name, required: true, autocomplete: "family-name", error: err("last_name"), maxlength: 80 })}
-      ${field({ id: "email", name: "email", type: "email", label: "Email", value: values.email, required: true, autocomplete: "email", inputmode: "email", error: err("email"), maxlength: 254 })}
-      ${field({ id: "birthday", name: "birthday", type: "date", label: "Birthday", value: values.birthday, required: true, autocomplete: "bday", error: err("birthday") })}
-      ${field({ id: "address1", name: "address1", label: "Address line 1", value: values.address1, required: true, autocomplete: "address-line1", error: err("address1"), maxlength: 120 })}
-      ${field({ id: "address2", name: "address2", label: "Address line 2", value: values.address2, autocomplete: "address-line2", error: err("address2"), maxlength: 120 })}
-      ${field({ id: "city", name: "city", label: "City", value: values.city, required: true, autocomplete: "address-level2", error: err("city"), maxlength: 120 })}
-      ${field({ id: "state", name: "state", label: "State or province", value: values.state, autocomplete: "address-level1", error: err("state"), maxlength: 120 })}
-      ${field({ id: "zip", name: "zip", label: "ZIP or postcode", value: values.zip, required: true, autocomplete: "postal-code", error: err("zip"), maxlength: 120 })}
-      ${field({ id: "country", name: "country", label: "Country", value: values.country, required: true, autocomplete: "country-name", error: err("country"), maxlength: 120 })}
-    </fieldset>
+    ${session && !String(session.address1 || "").trim() ? `<p class="hint">Your Hack Club account has no address. <a href="https://auth.hackclub.com">Add it at auth.hackclub.com</a>, then sign in again.</p>` : ""}
     <fieldset>
       <legend>The project</legend>
       ${field({ id: "project_name", name: "project_name", label: "Project name", value: values.project_name, error: err("project_name"), maxlength: 120, hint: "Optional. If you leave it blank, we use the name from the code link." })}
@@ -444,6 +431,9 @@ export function renderReview({ submission, events = [], session, syncEnabled = f
           ${definition("Birthday", escapeHtml(submission.birthday || "Not given"))}
           ${definition("Address", `<span class="prose">${escapeHtml(formatAddress(submission) || "Not given")}</span>`)}
           ${definition("Hack Club ID", escapeHtml(submission.hackclubId || "Not given"))}
+          ${submission.phone ? definition("Phone", escapeHtml(submission.phone)) : ""}
+          ${submission.slackId ? definition("Slack ID", escapeHtml(submission.slackId)) : ""}
+          ${submission.verificationStatus ? definition("Verification status", escapeHtml(submission.verificationStatus)) : ""}
           ${submission.githubUsername ? definition("GitHub", escapeHtml(submission.githubUsername)) : ""}
           ${submission.hackatimeId ? definition("Hackatime", escapeHtml(submission.hackatimeId)) : ""}
           ${definition("Code", link(submission.codeUrl))}

@@ -33,17 +33,17 @@ Copy `.env.example` to `.env` for local development.
 | `HCA_REDIRECT_URI` | Must match a redirect URI on the Hack Club Auth app exactly. Production: `https://galway.hackclub.com/auth/callback`. |
 | `SESSION_SECRET` | Signs the session cookie. Falls back to `HCA_CLIENT_SECRET` when unset. |
 | `SYNC_APPROVED_TO_AIRTABLE` | Set to `true` to send an approval to the YSWS table. Off when unset. |
-| `HCA_SCOPES` | Optional. Default is `openid profile email name birthdate address`. |
+| `HCA_SCOPES` | Optional override. Leave unset. The default is `openid email name profile phone birthdate address verification_status slack_id`. |
 
 `/submit` does not call Airtable. It stores the form, and any uploaded screenshot (PNG, JPEG, WebP, or GIF, 5 MB, checked by magic bytes, memory only), in `submissions` with status `pending`. Only `/admin` and `/admin/submissions/<id>` read submissions back. An approval writes to Airtable only when `SYNC_APPROVED_TO_AIRTABLE=true`, and a later decision does not create a second Airtable row.
 
-Address line 1, city, country, and ZIP or postcode are required. Address line 2 and state or province are optional. Birthday is required. A project name is optional; a blank one uses the name from the code link. Name, email, birthday, and address are filled from Hack Club Auth when those claims are present, and the teen can edit them.
+A project name is optional; a blank one uses the name from the code link. Name, email, phone, birthday, address, Slack ID, and verification status come from the Hack Club Auth profile. A missing address or birthday does not block the project. Verification status is shown on the review page and does not block a submission. Phone and Slack ID stay in Postgres. They are not new Airtable columns.
 
 Register this redirect URI on the Hack Club Auth app, character for character:
 
 `https://galway.hackclub.com/auth/callback`
 
-The sign-in request asks for `openid profile email name birthdate address`. Birthday and address are HQ-only scopes, so the app needs the `hq_official` trust level. A community app that cannot request those scopes will be rejected by Hack Club Auth until `HCA_SCOPES` is narrowed.
+The sign-in request asks for `openid email name profile phone birthdate address verification_status slack_id`. Those are the scopes enabled on the galway Hack Club Auth app. Name, email, phone, birthday, address, Slack ID, and verification status are read from that profile and stored with the project. The form does not ask for them. If `HCA_SCOPES` is set, it replaces that list, so production should leave it unset.
 
 On approve, the writer sends these fields and no others:
 

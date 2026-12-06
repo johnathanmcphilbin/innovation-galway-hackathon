@@ -47,6 +47,13 @@ test("builds the Hack Club authorize URL with PKCE and the prefill scopes", () =
   assert.equal(url.searchParams.get("scope"), HCA_SCOPES);
   assert.match(url.searchParams.get("scope"), /birthdate/);
   assert.match(url.searchParams.get("scope"), /address/);
+  assert.match(url.searchParams.get("scope"), /phone/);
+  assert.match(url.searchParams.get("scope"), /slack_id/);
+  assert.match(url.searchParams.get("scope"), /verification_status/);
+  assert.equal(
+    url.searchParams.get("scope"),
+    "openid email name profile phone birthdate address verification_status slack_id",
+  );
   assert.equal(url.searchParams.get("redirect_uri"), "https://galway.hackclub.com/auth/callback");
   assert.equal(url.searchParams.has("client_secret"), false);
   assert.equal(url.toString().includes("secret-test"), false);
@@ -59,6 +66,9 @@ test("reads a name, birthday, and address from Hack Club identity payloads", () 
       name: "Ada Lovelace",
       email: "Ada@Example.com",
       birthdate: "2009-01-02",
+      phone_number: "+353871234567",
+      slack_id: "U123ADA",
+      verification_status: "verified",
       address: { street_address: "Ignored Street\nIgnored Flat", locality: "Nowhere", postal_code: "00000", country: "US" },
     },
     {
@@ -82,6 +92,9 @@ test("reads a name, birthday, and address from Hack Club identity payloads", () 
   assert.equal(identity.city, "Galway");
   assert.equal(identity.zip, "H91 ABC1");
   assert.equal(identity.country, "IE");
+  assert.equal(identity.phone, "+353871234567");
+  assert.equal(identity.slackId, "U123ADA");
+  assert.equal(identity.verificationStatus, "verified");
 });
 
 test("falls back to the OIDC address when the API has no street", () => {
@@ -217,14 +230,10 @@ test("sign-in lands on the form, including johnny, unless he asked for the revie
     const session = callback.headers.getSetCookie().find((cookie) => cookie.startsWith("ig_session="));
     const form = await fetch(`${base}/submit`, { headers: { cookie: session.split(";")[0] } });
     const html = await form.text();
-    assert.match(html, /value="Ada"/);
-    assert.match(html, /value="Lovelace"/);
-    assert.match(html, /value="ada@example.com"/);
-    assert.match(html, /value="2009-01-02"/);
-    assert.match(html, /value="1 High Street"/);
-    assert.match(html, /value="Flat 2"/);
-    assert.match(html, /value="H91 ABC1"/);
-    assert.match(html, /We filled these in from your Hack Club account/);
+    assert.match(html, /Signed in as Ada Lovelace/);
+    assert.doesNotMatch(html, /name="first_name"|name="email"|name="birthday"|name="address1"/);
+    assert.doesNotMatch(html, /We filled these in from your Hack Club account/);
+    assert.doesNotMatch(html, /Add it at auth\.hackclub\.com/);
     assert.doesNotMatch(html, /github_username|hackatime_id/);
 
     const bad = await fetch(`${base}/auth/callback?code=abc&state=nope`, {

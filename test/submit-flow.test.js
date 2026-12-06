@@ -26,6 +26,9 @@ const teen = {
   state: "",
   country: "Ireland",
   zip: "H91 TCX3",
+  phone: "+353871234567",
+  slackId: "U123TEEN",
+  verificationStatus: "verified",
 };
 
 const PNG = Buffer.from(
@@ -35,7 +38,7 @@ const PNG = Buffer.from(
 
 function submissionForm({ file, filename = "shot.png", type = "image/png", project = "Voice guide" } = {}) {
   const form = new FormData();
-  form.set("first_name", "Cristian");
+  form.set("first_name", "Spoofed");
   form.set("last_name", "Rotariu");
   form.set("email", "cristian@example.com");
   form.set("birthday", "2008-04-02");
@@ -84,7 +87,11 @@ test("submissions and screenshots stay in Postgres and nothing reaches Airtable"
     const saved = await getSubmission(1, { includeBytes: true });
     assert.equal(saved.status, "pending");
     assert.equal(saved.projectName, "Voice guide");
+    assert.equal(saved.firstName, "Cristian");
     assert.equal(saved.birthday, "2008-04-02");
+    assert.equal(saved.phone, "+353871234567");
+    assert.equal(saved.slackId, "U123TEEN");
+    assert.equal(saved.verificationStatus, "verified");
     assert.equal(saved.githubUsername, null);
     assert.equal(saved.hackatimeId, null);
     assert.equal(saved.hackclubId, "ident!teen");
