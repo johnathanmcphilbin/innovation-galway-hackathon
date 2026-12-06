@@ -58,7 +58,6 @@ function form(project = "Voice guide") {
   body.set("screenshot_url", "https://images.example.com/shot.png");
   body.set("description", "A voice guide that tells a student which session fits them.");
   body.set("team_members", "Cristian Rotariu");
-  body.set("elevenlabs_use", "ElevenLabs text to speech for the guide.");
   body.set("youth_impact", "Students can hear which session fits them.");
   body.set("how_heard", "A teacher");
   body.set("doing_well", "The brief is specific.");
@@ -85,13 +84,18 @@ test("admin review is private, and approval stays in Postgres unless the flag is
     await withDbLock(async () => {
       delete process.env.SYNC_APPROVED_TO_AIRTABLE;
       await migrate();
-      await getPool().query("TRUNCATE submissions RESTART IDENTITY");
+      await getPool().query("TRUNCATE submissions RESTART IDENTITY CASCADE");
 
       const stranger = await fetch(`${base}/admin`, {
         headers: { cookie: cookie(teen) },
       });
-      assert.equal(stranger.status, 403);
-      assert.match(await stranger.text(), /Organisers only/);
+      assert.equal(stranger.status, 404);
+      const strangerHtml = await stranger.text();
+      assert.doesNotMatch(strangerHtml, /Organisers only|Voice guide|\/admin|review/i);
+
+      const organiserForm = await fetch(`${base}/submit`, { headers: { cookie: cookie(organiser) } });
+      assert.equal(organiserForm.status, 200);
+      assert.doesNotMatch(await organiserForm.text(), /\/admin|Review projects/);
 
       const submitted = await fetch(`${base}/submit`, {
         method: "POST",
@@ -102,8 +106,8 @@ test("admin review is private, and approval stays in Postgres unless the flag is
       assert.equal(submitted.status, 303);
 
       const hidden = await fetch(`${base}/admin`, { headers: { cookie: cookie(teen) } });
-      assert.equal(hidden.status, 403);
-      assert.doesNotMatch(await hidden.text(), /Voice guide|15 Market St|cristian@example.com/);
+      assert.equal(hidden.status, 404);
+      assert.doesNotMatch(await hidden.text(), /Voice guide|15 Market St|cristian@example.com|\/admin/);
 
       const blocked = await fetch(`${base}/admin/submissions/1`, {
         method: "POST",
@@ -114,10 +118,19 @@ test("admin review is private, and approval stays in Postgres unless the flag is
         body: "decision=approve&note=nope",
         redirect: "manual",
       });
-      assert.equal(blocked.status, 403);
+      assert.equal(blocked.status, 404);
       assert.equal((await getSubmission(1)).status, "pending");
 
-      const review = await fetch(`${base}/admin`, { headers: { cookie: cookie(organiser) } });
+      const queue = await fetch(`${base}/admin`, { headers: { cookie: cookie(organiser) } });
+      assert.equal(queue.status, 200);
+      const queueHtml = await queue.text();
+      assert.match(queueHtml, /Voice guide/);
+      assert.match(queueHtml, /Pending/);
+      assert.match(queueHtml, /href="\/admin\/submissions\/1/);
+      assert.match(queueHtml, /oldest first/);
+      assert.doesNotMatch(queueHtml, /name="approved_hours"/);
+
+      const review = await fetch(`${base}/admin/submissions/1`, { headers: { cookie: cookie(organiser) } });
       assert.equal(review.status, 200);
       const html = await review.text();
       assert.match(html, /Voice guide/);
@@ -132,9 +145,30 @@ test("admin review is private, and approval stays in Postgres unless the flag is
       assert.match(html, /ident!teen/);
       assert.match(html, /https:\/\/github.com\/cristian\/voice-guide/);
       assert.match(html, /Students can hear which session fits them/);
+      assert.doesNotMatch(html, /elevenlabs_use|How you used ElevenLabs/);
+      await getPool().query("UPDATE submissions SET elevenlabs_use = $1 WHERE id = 1", [
+        "Narration for the guide.",
+      ]);
+      const oldAnswer = await fetch(`${base}/admin/submissions/1`, {
+        headers: { cookie: cookie(organiser) },
+      });
+      assert.match(await oldAnswer.text(), /Narration for the guide\./);
       assert.match(html, /name="decision" value="approve"/);
+      assert.match(html, /name="decision" value="changes"/);
       assert.match(html, /name="decision" value="reject"/);
       assert.doesNotMatch(html, /name="approved_hours"/);
+
+      const missingReason = await fetch(`${base}/admin/submissions/1`, {
+        method: "POST",
+        headers: {
+          cookie: cookie(organiser),
+          "content-type": "application/x-www-form-urlencoded",
+        },
+        body: "decision=approve&note=",
+      });
+      assert.equal(missingReason.status, 422);
+      assert.match(await missingReason.text(), /Reason/);
+      assert.equal((await getSubmission(1)).status, "pending");
 
       const approved = await fetch(`${base}/admin/submissions/1`, {
         method: "POST",
@@ -146,13 +180,48 @@ test("admin review is private, and approval stays in Postgres unless the flag is
         redirect: "manual",
       });
       assert.equal(approved.status, 303);
-      assert.equal(new URL(approved.headers.get("location"), base).pathname, "/admin");
+      assert.equal(new URL(approved.headers.get("location"), base).pathname, "/admin/submissions/1");
       const saved = await getSubmission(1);
       assert.equal(saved.status, "approved");
       assert.equal(saved.reviewerFeedback, "Looks ready");
       assert.equal(saved.reviewerName, "Johnny McPhilbin");
+      assert.equal(saved.reviewerEmail, "johnny@hackclub.com");
       assert.equal(saved.airtableRecordId, null);
       assert.equal(calls.length, 0);
+
+      const changed = await fetch(`${base}/admin/submissions/1`, {
+        method: "POST",
+        headers: {
+          cookie: cookie(organiser),
+          "content-type": "application/x-www-form-urlencoded",
+        },
+        body: "decision=changes&note=Demo+link+is+down",
+        redirect: "manual",
+      });
+      assert.equal(changed.status, 303);
+      const held = await getSubmission(1);
+      assert.equal(held.status, "changes_requested");
+      assert.equal(held.reviewerFeedback, "Demo link is down");
+      assert.equal(calls.length, 0);
+      const events = await getPool().query(
+        "SELECT status, reviewer_email, reason FROM review_events WHERE submission_id = 1 ORDER BY id",
+      );
+      assert.deepEqual(
+        events.rows.map((row) => row.status),
+        ["approved", "changes_requested"],
+      );
+      assert.equal(events.rows[1].reviewer_email, "johnny@hackclub.com");
+
+      await fetch(`${base}/admin/submissions/1`, {
+        method: "POST",
+        headers: {
+          cookie: cookie(organiser),
+          "content-type": "application/x-www-form-urlencoded",
+        },
+        body: "decision=approve&note=Looks+ready",
+        redirect: "manual",
+      });
+      assert.equal((await getSubmission(1)).status, "approved");
 
       await fetch(`${base}/submit`, {
         method: "POST",
@@ -174,11 +243,17 @@ test("admin review is private, and approval stays in Postgres unless the flag is
       assert.equal(second.status, "rejected");
       assert.equal(second.reviewerFeedback, "Needs a clearer demo");
 
-      const list = await fetch(`${base}/admin`, { headers: { cookie: cookie(organiser) } });
+      const list = await fetch(`${base}/admin?status=all`, { headers: { cookie: cookie(organiser) } });
       const listHtml = await list.text();
-      assert.ok(listHtml.indexOf("Second project") < listHtml.indexOf("Voice guide"));
+      assert.ok(listHtml.indexOf("Voice guide") < listHtml.indexOf("Second project"));
       assert.match(listHtml, /Rejected/);
       assert.match(listHtml, /Approved/);
+      assert.match(listHtml, /oldest first/);
+
+      const found = await fetch(`${base}/admin?status=all&q=second`, { headers: { cookie: cookie(organiser) } });
+      const foundHtml = await found.text();
+      assert.match(foundHtml, /Second project/);
+      assert.doesNotMatch(foundHtml, /Voice guide/);
 
       process.env.SYNC_APPROVED_TO_AIRTABLE = "true";
       await fetch(`${base}/submit`, {

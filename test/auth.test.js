@@ -106,11 +106,12 @@ test("falls back to the OIDC address when the API has no street", () => {
   assert.equal(identity.city, "Galway");
 });
 
-test("johnny@hackclub.com is an admin, and ADMIN_EMAILS adds people", () => {
-  assert.equal(isAdminEmail("Johnny@HackClub.com", {}), true);
-  assert.equal(isAdminEmail("ada@example.com", { ADMIN_EMAILS: "ada@example.com" }), true);
-  assert.equal(isAdminEmail("ada@example.com", {}), false);
-  assert.equal(destinationAfterLogin({ email: "johnny@hackclub.com" }, "/submit"), "/admin");
+test("only johnny@hackclub.com can review, and ADMIN_EMAILS does not add people", () => {
+  assert.equal(isAdminEmail("Johnny@HackClub.com"), true);
+  assert.equal(isAdminEmail("ada@example.com", { ADMIN_EMAILS: "ada@example.com" }), false);
+  assert.equal(isAdminEmail("ada@example.com"), false);
+  assert.equal(destinationAfterLogin({ email: "johnny@hackclub.com" }, "/submit"), "/submit");
+  assert.equal(destinationAfterLogin({ email: "johnny@hackclub.com" }, "/admin"), "/admin");
   assert.equal(destinationAfterLogin({ email: "ada@example.com" }, "/admin"), "/submit");
   assert.equal(destinationAfterLogin({ email: "ada@example.com" }, "https://evil.test"), "/submit");
 });
@@ -159,7 +160,7 @@ test("a mismatched state never calls Hack Club", async () => {
   assert.equal(called, false);
 });
 
-test("sign-in lands teens on the form and admins on the review page", async () => {
+test("sign-in lands on the form, including johnny, unless he asked for the review url", async () => {
   const calls = [];
   setHcaFetchForTests(async (url, options) => {
     calls.push(String(url));
@@ -258,7 +259,7 @@ test("sign-in lands teens on the form and admins on the review page", async () =
       `${base}/auth/callback?code=admin&state=${encodeURIComponent(adminTarget.searchParams.get("state"))}`,
       { headers: { cookie: adminTxn.split(";")[0] }, redirect: "manual" },
     );
-    assert.equal(new URL(adminBack.headers.get("location"), base).pathname, "/admin");
+    assert.equal(new URL(adminBack.headers.get("location"), base).pathname, "/submit");
     assert.ok(calls.length >= 2);
   } finally {
     setHcaFetchForTests(null);

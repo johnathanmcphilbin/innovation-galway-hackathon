@@ -1,21 +1,20 @@
 export const DEFAULT_REVIEWER_NAME = "Johnathan Mc philbin";
-export const HACKATHON_WHEN = "21 November 2026";
+export const HACKATHON_WHEN = "Dec 5 and 6 2026";
 
-export function formatJustification({ teamMembers, elevenLabsUse, youthImpact }) {
+export function formatJustification({ teamMembers, youthImpact }) {
   return [
     `Team members:\n${String(teamMembers).trim()}`,
-    `How ElevenLabs was used:\n${String(elevenLabsUse).trim()}`,
     `How this helps young people:\n${String(youthImpact).trim()}`,
   ].join("\n\n");
 }
 
 export function hackatimeProjectLine(projectName) {
-  return `${projectName}, Innovation Galway hackathon, ${HACKATHON_WHEN}`;
+  return `${projectName}, Expedition Galway, ${HACKATHON_WHEN}`;
 }
 
 export function defaultAlternateTracking(hackatimeId) {
   if (typeof hackatimeId === "string" && hackatimeId.trim()) return "";
-  return `In-person attendance at the PorterShed hackathon, ${HACKATHON_WHEN}.`;
+  return `In-person attendance at Expedition Galway, PorterShed, ${HACKATHON_WHEN}`;
 }
 
 /** Europe/Dublin. Built from parts so the space before AM/PM is a normal space. */
@@ -36,7 +35,7 @@ export function formatReviewedAt(date) {
 
 export function formatOverrideJustification({ projectName, reviewerName, reviewedAt, feedback }) {
   return [
-    `Innovation Galway review: Approved (${projectName})`,
+    `Expedition Galway review: Approved (${projectName})`,
     `Reviewer: ${reviewerName}`,
     `Reviewed at: ${formatReviewedAt(reviewedAt)}`,
     `Feedback to participant: ${feedback}`,

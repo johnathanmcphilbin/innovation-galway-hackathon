@@ -10,7 +10,7 @@ import { formatOverrideJustification } from "../src/review.js";
 const reviewedAt = new Date("2026-11-21T15:04:05.000Z");
 const feedback = "Reduced from 8 hours to 5 hours. The README overstated the audio work.";
 const justification = [
-  "Innovation Galway review: Approved (Voice guide)",
+  "Expedition Galway review: Approved (Voice guide)",
   "Reviewer: Johnathan Mc philbin",
   "Reviewed at: 11/21/2026, 3:04:05 PM",
   `Feedback to participant: ${feedback}`,
@@ -41,15 +41,15 @@ function reviewedRow(overrides = {}) {
     country: "Ireland",
     zip: "H91 TCX3",
     teamMembers: "Cristian Rotariu",
-    elevenLabsUse: "ElevenLabs text to speech for the guide.",
+    elevenLabsUse: "Narration for the guide.",
     youthImpact: "Students can hear which session fits them.",
     screenshotUrl: "https://images.example.com/shot.png",
-    justHackatimeProjects: "Voice guide, Innovation Galway hackathon, 21 November 2026",
+    justHackatimeProjects: "Voice guide, Expedition Galway, Dec 5 and 6 2026",
     justHackatimeId: "hack_123",
     justLapseLinks: "https://lapse.example/a, https://lapse.example/b",
-    justTechnicalFeatures: "Verified the ElevenLabs API call that speaks the next session.",
+    justTechnicalFeatures: "Verified the speech call that speaks the next session.",
     justDeflation: "Counted the hackathon day, not the week of planning.",
-    justAlternateTracking: "In-person attendance at the PorterShed hackathon, 21 November 2026.",
+    justAlternateTracking: "In-person attendance at Expedition Galway, PorterShed, Dec 5 and 6 2026",
     justAdditional: "Team members:\nCristian Rotariu",
     ...overrides,
   };
@@ -108,7 +108,7 @@ test("maps an approval onto the YSWS field names and nothing else", () => {
   assert.equal("Automation - Unified Justification" in fields, false);
   assert.equal(
     fields["Justification - Hackatime Project Name(s) + Date Range(s)"],
-    "Voice guide, Innovation Galway hackathon, 21 November 2026",
+    "Voice guide, Expedition Galway, Dec 5 and 6 2026",
   );
   assert.deepEqual(fields.Screenshot, [{ url: "https://images.example.com/shot.png" }]);
   for (const name of UNTOUCHED_AIRTABLE_FIELDS) assert.equal(name in fields, false);

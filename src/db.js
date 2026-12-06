@@ -72,6 +72,20 @@ const SCHEMA = [
   )`,
   `ALTER TABLE submissions ALTER COLUMN github_username DROP NOT NULL`,
   `ALTER TABLE submissions ADD COLUMN IF NOT EXISTS hackclub_id TEXT`,
+  `ALTER TABLE submissions ADD COLUMN IF NOT EXISTS reviewer_email TEXT`,
+  `ALTER TABLE submissions DROP CONSTRAINT IF EXISTS submissions_status_check`,
+  `ALTER TABLE submissions ADD CONSTRAINT submissions_status_check CHECK (status IN ('pending', 'approved', 'rejected', 'changes_requested'))`,
+  `CREATE TABLE IF NOT EXISTS review_events (
+    id BIGSERIAL PRIMARY KEY,
+    submission_id BIGINT NOT NULL REFERENCES submissions (id) ON DELETE CASCADE,
+    status TEXT NOT NULL,
+    reviewer_name TEXT NOT NULL,
+    reviewer_email TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT review_events_status_check CHECK (status IN ('approved', 'rejected', 'changes_requested'))
+  )`,
+  `CREATE INDEX IF NOT EXISTS review_events_submission_idx ON review_events (submission_id, created_at DESC, id DESC)`,
   `CREATE INDEX IF NOT EXISTS submissions_status_created_idx ON submissions (status, created_at DESC)`,
 ];
 
@@ -221,7 +235,7 @@ const SUBMISSION_COLUMNS = `
   description, team_members, elevenlabs_use, youth_impact,
   how_heard, doing_well, improve,
   address1, address2, city, state, country, zip,
-  created_at, reviewed_at, reviewer_name, approved_hours, reviewer_feedback,
+  created_at, reviewed_at, reviewer_name, reviewer_email, approved_hours, reviewer_feedback,
   just_hackatime_projects, just_hackatime_id, just_lapse_links,
   just_technical_features, just_deflation, just_alternate_tracking, just_additional,
   airtable_record_id, airtable_pushed_at, airtable_error
@@ -264,6 +278,7 @@ function mapSubmission(row, { includeBytes = false } = {}) {
     createdAt: row.created_at,
     reviewedAt: row.reviewed_at,
     reviewerName: row.reviewer_name,
+    reviewerEmail: row.reviewer_email,
     approvedHours: row.approved_hours == null ? null : Number(row.approved_hours),
     reviewerFeedback: row.reviewer_feedback,
     justHackatimeProjects: row.just_hackatime_projects,
@@ -325,17 +340,43 @@ export async function insertSubmission(submission, screenshot = null) {
   return Number(result.rows[0].id);
 }
 
-const STATUSES = new Set(["pending", "approved", "rejected"]);
+const STATUSES = new Set(["pending", "approved", "rejected", "changes_requested"]);
 
-export async function listSubmissions(status = "pending") {
+function searchPattern(query) {
+  const value = String(query || "").trim().slice(0, 80);
+  if (!value) return null;
+  return `%${value.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
+}
+
+export async function listSubmissions({ status = "pending", query = "" } = {}) {
   const active = await requirePool();
   const filter = status === "all" || !STATUSES.has(status) ? null : status;
+  const pattern = searchPattern(query);
+  const where = [];
+  const params = [];
+  if (filter) {
+    params.push(filter);
+    where.push(`status = $${params.length}`);
+  }
+  if (pattern) {
+    params.push(pattern);
+    const mark = `$${params.length}`;
+    where.push(`(
+      project_name ILIKE ${mark} ESCAPE '\\'
+      OR first_name ILIKE ${mark} ESCAPE '\\'
+      OR last_name ILIKE ${mark} ESCAPE '\\'
+      OR email ILIKE ${mark} ESCAPE '\\'
+      OR code_url ILIKE ${mark} ESCAPE '\\'
+      OR playable_url ILIKE ${mark} ESCAPE '\\'
+      OR (first_name || ' ' || last_name) ILIKE ${mark} ESCAPE '\\'
+    )`);
+  }
   const result = await active.query(
     `SELECT ${SUBMISSION_COLUMNS}
      FROM submissions
-     ${filter ? "WHERE status = $1" : ""}
-     ORDER BY created_at DESC, id DESC`,
-    filter ? [filter] : [],
+     ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+     ORDER BY created_at ASC, id ASC`,
+    params,
   );
   return result.rows.map((row) => mapSubmission(row));
 }
@@ -343,12 +384,32 @@ export async function listSubmissions(status = "pending") {
 export async function submissionCounts() {
   const active = await requirePool();
   const result = await active.query(`SELECT status, COUNT(*)::int AS n FROM submissions GROUP BY status`);
-  const counts = { pending: 0, approved: 0, rejected: 0 };
+  const counts = { pending: 0, approved: 0, rejected: 0, changes_requested: 0 };
   for (const row of result.rows) {
     if (row.status in counts) counts[row.status] = row.n;
   }
-  counts.all = counts.pending + counts.approved + counts.rejected;
+  counts.all = counts.pending + counts.approved + counts.rejected + counts.changes_requested;
   return counts;
+}
+
+export async function listReviewEvents(submissionId) {
+  const active = await requirePool();
+  const result = await active.query(
+    `SELECT id, submission_id, status, reviewer_name, reviewer_email, reason, created_at
+     FROM review_events
+     WHERE submission_id = $1
+     ORDER BY created_at DESC, id DESC`,
+    [submissionId],
+  );
+  return result.rows.map((row) => ({
+    id: Number(row.id),
+    submissionId: Number(row.submission_id),
+    status: row.status,
+    reviewerName: row.reviewer_name,
+    reviewerEmail: row.reviewer_email,
+    reason: row.reason,
+    createdAt: row.created_at,
+  }));
 }
 
 export async function getSubmission(id, { includeBytes = false } = {}) {
@@ -375,20 +436,44 @@ export async function getScreenshot(id) {
   };
 }
 
-export async function reviewSubmission(id, { status, reviewerName, note, approvedHours }) {
+export async function reviewSubmission(id, { status, reviewerName, reviewerEmail, note, approvedHours }) {
   const active = await requirePool();
-  const result = await active.query(
-    `UPDATE submissions SET
-      status = $2,
-      reviewer_name = $3,
-      reviewer_feedback = $4,
-      approved_hours = $5,
-      reviewed_at = NOW()
-     WHERE id = $1 AND status = 'pending'
-     RETURNING id`,
-    [id, status, reviewerName, note, approvedHours],
-  );
-  return result.rowCount > 0;
+  const client = await active.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `UPDATE submissions SET
+        status = $2,
+        reviewer_name = $3,
+        reviewer_email = $4,
+        reviewer_feedback = $5,
+        approved_hours = $6,
+        reviewed_at = NOW()
+       WHERE id = $1
+       RETURNING id`,
+      [id, status, reviewerName, reviewerEmail, note, approvedHours],
+    );
+    if (result.rowCount === 0) {
+      await client.query("ROLLBACK");
+      return false;
+    }
+    await client.query(
+      `INSERT INTO review_events (submission_id, status, reviewer_name, reviewer_email, reason)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [id, status, reviewerName, reviewerEmail, note],
+    );
+    await client.query("COMMIT");
+    return true;
+  } catch (error) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      /* the connection is already unusable */
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 export async function deleteSubmission(id) {

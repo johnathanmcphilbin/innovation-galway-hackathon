@@ -155,12 +155,12 @@ export function validateSignup(input) {
   } else if (dob > EVENT_DATE) {
     errors.push({
       field: "date_of_birth",
-      message: "Enter a date of birth on or before 21 November 2026.",
+      message: "Enter a date of birth on or before the event date.",
     });
   } else if (dob < EARLIEST_DOB) {
     errors.push({
       field: "date_of_birth",
-      message: "This hackathon is for students aged 19 and under on 21 November 2026.",
+      message: "This hackathon is for students aged 19 and under on the event date.",
     });
   } else {
     age = ageOn(dob);
@@ -217,7 +217,7 @@ export function validateSignup(input) {
       errors.push({
         field: "guardian_name",
         message: needsGuardian
-          ? "Add a parent or guardian. You will be under 18 on 21 November 2026."
+          ? "Add a parent or guardian. You will be under 18 on the event date."
           : name.error,
       });
     } else {
@@ -393,11 +393,6 @@ export function validateSubmission(input, { hasScreenshot = false } = {}) {
     errors,
     "team_members",
   );
-  const elevenLabsUse = take(
-    cleanMultiline(src.elevenlabs_use, { min: 2, max: 2000, label: "How you used ElevenLabs" }),
-    errors,
-    "elevenlabs_use",
-  );
   const youthImpact = take(
     cleanMultiline(src.youth_impact, { min: 2, max: 2000, label: "How it helps young people" }),
     errors,
@@ -439,6 +434,7 @@ export function validateSubmission(input, { hasScreenshot = false } = {}) {
   for (const key of Object.keys(values)) {
     values[key] = asString(src[key]).trim();
   }
+  values.elevenlabs_use = "";
 
   const ok = errors.length === 0;
   return {
@@ -459,7 +455,7 @@ export function validateSubmission(input, { hasScreenshot = false } = {}) {
           screenshotUrl,
           description,
           teamMembers,
-          elevenLabsUse,
+          elevenLabsUse: "",
           youthImpact,
           howHeard,
           doingWell,
@@ -499,10 +495,10 @@ export function validateAdminAction(input, { requireHours = false } = {}) {
   const src = input && typeof input === "object" ? input : {};
   const errors = [];
   const decision = asString(src.decision).trim();
-  if (decision !== "approve" && decision !== "reject") {
-    errors.push({ field: "decision", message: "Choose approve or reject." });
+  if (decision !== "approve" && decision !== "reject" && decision !== "changes") {
+    errors.push({ field: "decision", message: "Choose approve, reject, or needs changes." });
   }
-  const noteResult = cleanOptionalMultiline(src.note, { max: 2000, label: "Note" });
+  const noteResult = cleanMultiline(src.note, { min: 2, max: 400, label: "Reason" });
   if (noteResult.error) errors.push({ field: "note", message: noteResult.error });
 
   let approvedHours = null;

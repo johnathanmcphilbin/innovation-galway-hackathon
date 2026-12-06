@@ -2,7 +2,7 @@
   "name": "innovation-galway-hackathon",
   "version": "1.0.0",
   "private": true,
-  "description": "Site for the Innovation Galway x ElevenLabs hackathon at PorterShed on 21 November 2026.",
+  "description": "Project submission site for Expedition Galway at PorterShed, Dec 5 and 6, 2026.",
   "type": "module",
   "engines": {
     "node": ">=22 <23"

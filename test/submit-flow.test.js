@@ -45,7 +45,6 @@ function submissionForm({ file, filename = "shot.png", type = "image/png", proje
   form.set("playable_url", "https://voice-guide.example.com/");
   form.set("description", "A voice guide that tells a student which session fits them.");
   form.set("team_members", "Cristian Rotariu");
-  form.set("elevenlabs_use", "ElevenLabs text to speech for the guide.");
   form.set("youth_impact", "Students can hear which session fits them.");
   form.set("how_heard", "A teacher");
   form.set("doing_well", "The brief is specific.");
@@ -77,7 +76,7 @@ test("submissions and screenshots stay in Postgres and nothing reaches Airtable"
   try {
     await withDbLock(async () => {
     await migrate();
-    await getPool().query("TRUNCATE submissions RESTART IDENTITY");
+    await getPool().query("TRUNCATE submissions RESTART IDENTITY CASCADE");
     const submitted = await fetch(`${base}/submit`, {
       method: "POST",
       headers: { cookie: teenCookie() },

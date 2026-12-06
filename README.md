@@ -1,12 +1,12 @@
-# Innovation Galway × ElevenLabs
+# Expedition Galway
 
-Site for the student hackathon at PorterShed, Galway, on Saturday 21 November 2026, 10am–6pm.
+Project submission site for the Hack Club Expedition in-person hackathon at PorterShed, Galway, Dec 5 and 6, 2026. The public program site is [expedition.hackclub.com](https://expedition.hackclub.com). Ireland details are at [expedition.hackclub.com/ireland](https://expedition.hackclub.com/ireland).
 
-Project submissions are saved in Postgres. Teens sign in with Hack Club Auth before the form. There is no GitHub username field and no Hackatime ID field. Organisers review at `/admin`. The Airtable helper in `src/airtable.js` runs only when an organiser approves and `SYNC_APPROVED_TO_AIRTABLE=true`. The old sign-up form is not used. There is no Slack integration.
+Project submissions are saved in Postgres. Teens sign in with Hack Club Auth before the form. There is no GitHub username field and no Hackatime ID field. Johnny reviews at `/admin` (there is no link to it on the site). The Airtable helper in `src/airtable.js` runs only when he approves and `SYNC_APPROVED_TO_AIRTABLE=true`. The old sign-up form is not used. There is no Slack integration.
 
 ## Stack
 
-Node 22, Express, server-rendered HTML, and `pg`. One process. `npm start` listens on `PORT` (default 3000). On boot, if `DATABASE_URL` is set, the app runs an idempotent migration (`CREATE TABLE IF NOT EXISTS` for the old `signups` table and for `submissions`, then `ALTER TABLE submissions ALTER COLUMN github_username DROP NOT NULL` and `ADD COLUMN IF NOT EXISTS hackclub_id`).
+Node 22, Express, server-rendered HTML, and `pg`. One process. `npm start` listens on `PORT` (default 3000). On boot, if `DATABASE_URL` is set, the app runs an idempotent migration. It creates the old `signups` table and `submissions` if they are missing, then adds `hackclub_id`, `reviewer_email`, and a `review_events` table. It does not drop or rewrite existing rows. `changes_requested` is added to the status check.
 
 ## Pages
 
@@ -14,7 +14,7 @@ Node 22, Express, server-rendered HTML, and `pg`. One process. `npm start` liste
 - `/auth/login` sends the browser to Hack Club Auth. Someone without an account makes one on that same flow.
 - `/auth/callback` is the OAuth redirect URI.
 - `/submit/thanks` confirms the project was saved and that an organiser will review it.
-- `/admin` lists submissions for organisers. Anyone else is sent to sign in, or gets 403.
+- `/admin` is the review queue (pending, needs changes, approved, rejected, or all). Oldest first, with search. `/admin/submissions/<id>` is one project: every answer, the code and demo links, and approve / needs changes / reject. A short reason is required. A later decision replaces the current one and is kept in `review_events`. Unsigned visitors are sent to Hack Club sign-in. Anyone signed in as a different account gets a 404 that does not mention review.
 - Any other public path redirects to `/submit`.
 
 ## Environment
@@ -32,11 +32,10 @@ Copy `.env.example` to `.env` for local development.
 | `HCA_CLIENT_SECRET` | Hack Club Auth client secret. |
 | `HCA_REDIRECT_URI` | Must match a redirect URI on the Hack Club Auth app exactly. Production: `https://galway.hackclub.com/auth/callback`. |
 | `SESSION_SECRET` | Signs the session cookie. Falls back to `HCA_CLIENT_SECRET` when unset. |
-| `ADMIN_EMAILS` | Extra organiser emails, comma-separated. `johnny@hackclub.com` is always an organiser. |
 | `SYNC_APPROVED_TO_AIRTABLE` | Set to `true` to send an approval to the YSWS table. Off when unset. |
 | `HCA_SCOPES` | Optional. Default is `openid profile email name birthdate address`. |
 
-`/submit` does not call Airtable. It stores the form, and any uploaded screenshot (PNG, JPEG, WebP, or GIF, 5 MB, checked by magic bytes, memory only), in `submissions` with status `pending`. `/admin` is the only page that reads submissions back. It writes to Airtable only when `SYNC_APPROVED_TO_AIRTABLE=true`.
+`/submit` does not call Airtable. It stores the form, and any uploaded screenshot (PNG, JPEG, WebP, or GIF, 5 MB, checked by magic bytes, memory only), in `submissions` with status `pending`. Only `/admin` and `/admin/submissions/<id>` read submissions back. An approval writes to Airtable only when `SYNC_APPROVED_TO_AIRTABLE=true`, and a later decision does not create a second Airtable row.
 
 Address line 1, city, country, and ZIP or postcode are required. Address line 2 and state or province are optional. Birthday is required. A project name is optional; a blank one uses the name from the code link. Name, email, birthday, and address are filled from Hack Club Auth when those claims are present, and the teen can edit them.
 
@@ -55,7 +54,7 @@ On approve, the writer sends these fields and no others:
 - Optional - Override Hours Spent Justification:
 
 ```
-Innovation Galway review: Approved (<project name>)
+Expedition Galway review: Approved (<project name>)
 Reviewer: <reviewer name>
 Reviewed at: <M/D/YYYY, h:mm:ss AM/PM>
 Feedback to participant: <reviewer feedback>
@@ -63,13 +62,13 @@ Feedback to participant: <reviewer feedback>
 
 Reviewed at uses Europe/Dublin.
 
-- Justification - Hackatime Project Name(s) + Date Range(s)
+- Justification - Hackatime Project Name(s) + Date Range(s), when a line is generated: `<project>, Expedition Galway, Dec 5 and 6 2026`
 - Justification - Submitter Hackatime ID, when present
 - Justification - Lapse Links, comma-separated
 - Justification - Specific Technical Features
 - Justification - Deflation Justification
-- Justification - Alternate Tracking Method
-- Justification - Additional Justification (team members, ElevenLabs use, youth impact, extra notes)
+- Justification - Alternate Tracking Method, when a line is generated: `In-person attendance at Expedition Galway, PorterShed, Dec 5 and 6 2026`
+- Justification - Additional Justification: team members, then how the project helps young people
 
 It does not write Automation - Unified Justification (a formula Airtable fills from the other fields), Automation - Submit to Unified YSWS, Automation - Error, Automation - First Submitted At, Automation - Last Updated At, Automation - YSWS Record ID, or any Loops field. It does not create tables or fields, and it does not read or write any other base.
 
