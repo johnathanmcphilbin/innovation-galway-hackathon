@@ -72,6 +72,10 @@ const SCHEMA = [
   )`,
   `ALTER TABLE submissions ALTER COLUMN github_username DROP NOT NULL`,
   `ALTER TABLE submissions ADD COLUMN IF NOT EXISTS hackclub_id TEXT`,
+  `ALTER TABLE submissions ADD COLUMN IF NOT EXISTS phone TEXT`,
+  `ALTER TABLE submissions ADD COLUMN IF NOT EXISTS slack_id TEXT`,
+  `ALTER TABLE submissions ADD COLUMN IF NOT EXISTS verification_status TEXT`,
+  `ALTER TABLE submissions ALTER COLUMN birthday DROP NOT NULL`,
   `ALTER TABLE submissions ADD COLUMN IF NOT EXISTS reviewer_email TEXT`,
   `ALTER TABLE submissions DROP CONSTRAINT IF EXISTS submissions_status_check`,
   `ALTER TABLE submissions ADD CONSTRAINT submissions_status_check CHECK (status IN ('pending', 'approved', 'rejected', 'changes_requested'))`,
@@ -228,7 +232,7 @@ export async function listSignups() {
 }
 
 const SUBMISSION_COLUMNS = `
-  id, status, project_name, first_name, last_name, email, birthday,
+  id, status, project_name, first_name, last_name, email, birthday, phone, slack_id, verification_status,
   github_username, hackatime_id, hackclub_id, code_url, playable_url, screenshot_url,
   screenshot_content_type, screenshot_filename, screenshot_uploaded,
   (screenshot_bytes IS NOT NULL) AS has_screenshot,
@@ -251,6 +255,9 @@ function mapSubmission(row, { includeBytes = false } = {}) {
     lastName: row.last_name,
     email: row.email,
     birthday: row.birthday,
+    phone: row.phone,
+    slackId: row.slack_id,
+    verificationStatus: row.verification_status,
     githubUsername: row.github_username,
     hackatimeId: row.hackatime_id,
     hackclubId: row.hackclub_id,
@@ -298,21 +305,24 @@ export async function insertSubmission(submission, screenshot = null) {
   const active = await requirePool();
   const result = await active.query(
     `INSERT INTO submissions (
-      project_name, first_name, last_name, email, birthday,
+      project_name, first_name, last_name, email, birthday, phone, slack_id, verification_status,
       github_username, hackatime_id, code_url, playable_url, screenshot_url,
       screenshot_bytes, screenshot_content_type, screenshot_filename,
       description, team_members, elevenlabs_use, youth_impact,
       how_heard, doing_well, improve,
       address1, address2, city, state, country, zip, hackclub_id
     ) VALUES (
-      $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27
+      $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30
     ) RETURNING id`,
     [
       submission.projectName,
       submission.firstName,
       submission.lastName,
       submission.email,
-      submission.birthday,
+      submission.birthday || null,
+      submission.phone || null,
+      submission.slackId || null,
+      submission.verificationStatus || null,
       submission.githubUsername,
       submission.hackatimeId,
       submission.codeUrl,

@@ -31,10 +31,27 @@ const project = {
   zip: "H91 TCX3",
 };
 
-function fieldsFrom(input) {
-  const result = validateSubmission(input);
+function submissionValue(input) {
+  const result = validateSubmission(input, {
+    identity: {
+      givenName: input.first_name,
+      familyName: input.last_name,
+      email: input.email,
+      birthdate: input.birthday,
+      address1: input.address1,
+      address2: input.address2,
+      city: input.city,
+      state: input.state,
+      country: input.country,
+      zip: input.zip,
+    },
+  });
   assert.equal(result.ok, true, JSON.stringify(result.errors));
-  return buildAirtableFields(result.value);
+  return result.value;
+}
+
+function fieldsFrom(input) {
+  return buildAirtableFields(submissionValue(input));
 }
 
 test("maps a submission onto the YSWS fields and nothing else", () => {
@@ -73,7 +90,7 @@ test("maps a submission onto the YSWS fields and nothing else", () => {
     "Team members:\nCristian Rotariu\nEve Kennedy",
   );
   const stored = buildAirtableFields({
-    ...validateSubmission(project).value,
+    ...submissionValue(project),
     elevenLabsUse: "Narration for the guide.",
   });
   assert.equal(stored["Justification - Additional Justification"], fields["Justification - Additional Justification"]);
@@ -91,8 +108,8 @@ test("omits blank optional address lines", () => {
 
 test("posts only the allowed record to the named table", async () => {
   const calls = [];
-  const result = validateSubmission(project);
-  await submitToAirtable(result.value, {
+  const result = submissionValue(project);
+  await submitToAirtable(result, {
     env: {
       AIRTABLE_API_KEY: "patSECRETVALUE",
       AIRTABLE_BASE_ID: "appInkJZdtOT67t8l",
@@ -124,7 +141,7 @@ test("does not call Airtable or echo the token when configuration is missing", a
   let called = false;
   await assert.rejects(
     () =>
-      submitToAirtable(validateSubmission(project).value, {
+      submitToAirtable(submissionValue(project), {
         env: { AIRTABLE_API_KEY: "", AIRTABLE_BASE_ID: "" },
         fetchImpl: async () => {
           called = true;
@@ -143,7 +160,7 @@ test("does not call Airtable or echo the token when configuration is missing", a
 test("surfaces an Airtable field error without the access token", async () => {
   await assert.rejects(
     () =>
-      submitToAirtable(validateSubmission(project).value, {
+      submitToAirtable(submissionValue(project), {
         env: {
           AIRTABLE_API_KEY: "patSECRETVALUE",
           AIRTABLE_BASE_ID: "appInkJZdtOT67t8l",

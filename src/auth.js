@@ -6,12 +6,12 @@ export const HCA_USERINFO = "https://auth.hackclub.com/oauth/userinfo";
 export const HCA_ME = "https://auth.hackclub.com/api/v1/me";
 
 /**
- * Name and email come from profile + email on every app.
- * birthdate and address are HQ scopes. They are what let us prefill the form.
- * An optional HCA_SCOPES override exists so a community app can drop them
- * without a code change if Hack Club Auth rejects the request.
+ * Exactly the scopes enabled on the galway Hack Club Auth app.
+ * email, name, slack_id and verification_status are also claims.
+ * HCA_SCOPES can still override this if a deploy must narrow the request.
  */
-export const HCA_SCOPES = "openid profile email name birthdate address";
+export const HCA_SCOPES =
+  "openid email name profile phone birthdate address verification_status slack_id";
 
 export const SESSION_COOKIE = "ig_session";
 export const TXN_COOKIE = "ig_hca";
@@ -160,6 +160,9 @@ export function signSession(identity, secret) {
       state: identity.state,
       country: identity.country,
       zip: identity.zip,
+      phone: identity.phone,
+      slackId: identity.slackId,
+      verificationStatus: identity.verificationStatus,
     },
     secret,
     SESSION_TTL,
@@ -281,6 +284,9 @@ function blankIdentity(source) {
     state: text(source.state).slice(0, 120),
     country: text(source.country).slice(0, 120),
     zip: text(source.zip).slice(0, 120),
+    phone: text(source.phone).slice(0, 40),
+    slackId: text(source.slackId).slice(0, 40),
+    verificationStatus: text(source.verificationStatus).slice(0, 40),
   };
 }
 
@@ -305,6 +311,9 @@ export function identityFromPayloads(userinfo, me) {
     state: address.state,
     country: address.country,
     zip: address.zip,
+    phone: text(info.phone_number) || text(identity.phone_number) || text(identity.phone),
+    slackId: text(info.slack_id) || text(identity.slack_id),
+    verificationStatus: text(info.verification_status) || text(identity.verification_status),
   });
 }
 

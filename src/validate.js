@@ -310,22 +310,6 @@ export function emptySubmissionValues() {
   };
 }
 
-export function prefillFromSession(session) {
-  const values = emptySubmissionValues();
-  if (!session) return values;
-  values.first_name = session.givenName || "";
-  values.last_name = session.familyName || "";
-  values.email = session.email || "";
-  values.birthday = session.birthdate || "";
-  values.address1 = session.address1 || "";
-  values.address2 = session.address2 || "";
-  values.city = session.city || "";
-  values.state = session.state || "";
-  values.country = session.country || "";
-  values.zip = session.zip || "";
-  return values;
-}
-
 function derivedProjectName(codeUrl) {
   try {
     const url = new URL(codeUrl);
@@ -340,18 +324,34 @@ function derivedProjectName(codeUrl) {
   }
 }
 
-export function validateSubmission(input, { hasScreenshot = false } = {}) {
+function clip(value, max) {
+  return asString(value).trim().slice(0, max);
+}
+
+function profileFromIdentity(identity) {
+  const source = identity && typeof identity === "object" ? identity : {};
+  const email = clip(source.email, 254).toLowerCase();
+  return {
+    firstName: clip(source.givenName || source.firstName, 80),
+    lastName: clip(source.familyName || source.lastName, 80),
+    email,
+    birthday: parseISODate(source.birthdate || source.birthday || "") || null,
+    address1: clip(source.address1, 120),
+    address2: clip(source.address2, 120),
+    city: clip(source.city, 120),
+    state: clip(source.state, 120),
+    country: clip(source.country, 120),
+    zip: clip(source.zip, 120),
+    phone: clip(source.phone, 40),
+    slackId: clip(source.slackId || source.slack_id, 40),
+    verificationStatus: clip(source.verificationStatus || source.verification_status, 40),
+  };
+}
+
+export function validateSubmission(input, { hasScreenshot = false, identity = null } = {}) {
   const src = input && typeof input === "object" ? input : {};
   const errors = [];
-  const firstName = take(cleanPersonName(src.first_name), errors, "first_name");
-  const lastName = take(cleanPersonName(src.last_name), errors, "last_name");
-  const emailResult = cleanEmail(src.email);
-  if (emailResult.error) errors.push({ field: "email", message: emailResult.error });
-
-  const birthday = parseISODate(src.birthday);
-  if (!birthday) {
-    errors.push({ field: "birthday", message: "Enter a real birthday as YYYY-MM-DD." });
-  }
+  const profile = profileFromIdentity(identity);
 
   const projectNameResult = cleanShortText(src.project_name, {
     max: 120,
@@ -393,21 +393,6 @@ export function validateSubmission(input, { hasScreenshot = false } = {}) {
     errors,
     "team_members",
   );
-  const address = {};
-  for (const [field, label, required, missing] of [
-    ["address1", "address line 1", true, "Enter address line 1."],
-    ["address2", "address line 2", false, ""],
-    ["city", "a city", true, "Enter a city."],
-    ["state", "a state or province", false, ""],
-    ["country", "a country", true, "Enter a country."],
-    ["zip", "a ZIP or postcode", true, "Enter a ZIP or postcode."],
-  ]) {
-    address[field] = take(
-      cleanShortText(src[field], { max: 120, required, missing, label }),
-      errors,
-      field,
-    );
-  }
 
   const values = { ...emptySubmissionValues() };
   for (const key of Object.keys(values)) {
@@ -426,10 +411,13 @@ export function validateSubmission(input, { hasScreenshot = false } = {}) {
     values,
     value: ok
       ? {
-          firstName,
-          lastName,
-          email: emailResult.value,
-          birthday,
+          firstName: profile.firstName,
+          lastName: profile.lastName,
+          email: profile.email,
+          birthday: profile.birthday,
+          phone: profile.phone,
+          slackId: profile.slackId,
+          verificationStatus: profile.verificationStatus,
           projectName: projectNameResult.value || derivedProjectName(codeUrl),
           hackatimeId: null,
           githubUsername: null,
@@ -443,12 +431,12 @@ export function validateSubmission(input, { hasScreenshot = false } = {}) {
           howHeard: "",
           doingWell: "",
           improve: "",
-          address1: address.address1,
-          address2: address.address2,
-          city: address.city,
-          state: address.state,
-          country: address.country,
-          zip: address.zip,
+          address1: profile.address1 || null,
+          address2: profile.address2 || null,
+          city: profile.city || null,
+          state: profile.state || null,
+          country: profile.country || null,
+          zip: profile.zip || null,
         }
       : null,
   };

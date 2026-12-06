@@ -26,6 +26,9 @@ const teen = {
   state: "",
   country: "Ireland",
   zip: "H91 TCX3",
+  phone: "+353871234567",
+  slackId: "U123TEEN",
+  verificationStatus: "verified",
 };
 
 const organiser = {
@@ -139,6 +142,12 @@ test("admin review is private, and approval stays in Postgres unless the flag is
       assert.match(html, /Ireland/);
       assert.match(html, /H91 TCX3/);
       assert.match(html, /ident!teen/);
+      assert.match(html, /Phone/);
+      assert.match(html, /\+353871234567/);
+      assert.match(html, /Slack ID/);
+      assert.match(html, /U123TEEN/);
+      assert.match(html, /Verification status/);
+      assert.match(html, /verified/);
       assert.match(html, /https:\/\/github.com\/cristian\/voice-guide/);
       assert.doesNotMatch(html, /How it helps young people|How did you hear about this|What are we doing well|How can we improve/);
       assert.doesNotMatch(html, /elevenlabs_use|How you used ElevenLabs/);

@@ -141,16 +141,9 @@ test("public pages render the event and the forms", async () => {
     assert.match(submitHtml, /<h1>Expedition Galway<\/h1>/);
     assert.match(submitHtml, /action="\/submit"/);
     assert.match(submitHtml, /enctype="multipart\/form-data"/);
-    assert.match(submitHtml, /value="Cristian"/);
-    assert.match(submitHtml, /value="2008-04-02"/);
-    assert.match(submitHtml, /value="15 Market St"/);
-    for (const name of ["address1", "city", "country", "zip"]) {
-      assert.match(submitHtml, new RegExp(`name="${name}" required`));
-    }
-    assert.match(submitHtml, /name="address2"/);
-    assert.match(submitHtml, /name="state"/);
-    assert.doesNotMatch(submitHtml, /name="address2" required/);
-    assert.doesNotMatch(submitHtml, /name="state" required/);
+    assert.match(submitHtml, /Signed in as Cristian Rotariu/);
+    assert.doesNotMatch(submitHtml, /name="first_name"|name="last_name"|name="email"|name="birthday"|name="address1"/);
+    assert.doesNotMatch(submitHtml, /Add it at auth\.hackclub\.com/);
     assert.doesNotMatch(submitHtml, /github_username|hackatime_id/);
     assert.doesNotMatch(submitHtml, /<details|Address, if you want/);
     assert.doesNotMatch(submitHtml, /\/admin/);
@@ -158,19 +151,12 @@ test("public pages render the event and the forms", async () => {
     assert.doesNotMatch(submitHtml, /youth_impact|How it helps young people|How did you hear about this|What are we doing well|How can we improve|<legend>Feedback<\/legend>/);
     for (const name of [
       "project_name",
-      "birthday",
       "code_url",
       "playable_url",
       "screenshot",
       "screenshot_url",
       "description",
       "team_members",
-      "address1",
-      "address2",
-      "city",
-      "state",
-      "country",
-      "zip",
     ]) {
       assert.match(submitHtml, new RegExp(`name="${name}"`));
     }
@@ -199,7 +185,8 @@ test("public pages render the event and the forms", async () => {
     });
     assert.equal(rejected.status, 422);
     const rejectedHtml = await rejected.text();
-    assert.match(rejectedHtml, /Enter a name/);
+    assert.match(rejectedHtml, /Enter an http/);
+    assert.doesNotMatch(rejectedHtml, /name="first_name"|Enter a name/);
     assert.match(rejectedHtml, /<h1>Expedition Galway<\/h1>/);
     assert.doesNotMatch(rejectedHtml, /sign up/i);
     assert.doesNotMatch(rejectedHtml, /slack/i);

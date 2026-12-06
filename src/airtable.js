@@ -96,10 +96,10 @@ function participantFields(submission, { includeScreenshotUrl }) {
     "Last Name": submission.lastName,
     Email: submission.email,
     Description: submission.description,
-    Birthday: submission.birthday,
     "Justification - Additional Justification": formatJustification(submission),
     ...addressFields(submission),
   };
+  putText(fields, "Birthday", submission.birthday);
   putText(fields, "How did you hear about this?", submission.howHeard);
   putText(fields, "What are we doing well?", submission.doingWell);
   putText(fields, "How can we improve?", submission.improve);
