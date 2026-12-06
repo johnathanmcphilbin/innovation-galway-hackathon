@@ -165,13 +165,6 @@ export function renderSubmit({ values, errors = [], formError = "", session = nu
     <fieldset>
       <legend>Why it matters</legend>
       ${field({ id: "team_members", name: "team_members", label: "Team members", value: values.team_members, required: true, multiline: true, error: err("team_members"), hint: "Names of everyone on the project." })}
-      ${field({ id: "youth_impact", name: "youth_impact", label: "How it helps young people", value: values.youth_impact, required: true, multiline: true, error: err("youth_impact"), hint: "Tie it back to the challenge." })}
-    </fieldset>
-    <fieldset>
-      <legend>Feedback</legend>
-      ${field({ id: "how_heard", name: "how_heard", label: "How did you hear about this?", value: values.how_heard, required: true, multiline: true, error: err("how_heard") })}
-      ${field({ id: "doing_well", name: "doing_well", label: "What are we doing well?", value: values.doing_well, required: true, multiline: true, error: err("doing_well") })}
-      ${field({ id: "improve", name: "improve", label: "How can we improve?", value: values.improve, required: true, multiline: true, error: err("improve") })}
     </fieldset>
     <button class="btn" type="submit">Send in my project</button>
   </form>`;
@@ -463,10 +456,10 @@ export function renderReview({ submission, events = [], session, syncEnabled = f
         ${prose("Description", submission.description)}
         ${prose("Team members", submission.teamMembers)}
         ${String(submission.elevenLabsUse || "").trim() ? prose("How you used ElevenLabs", submission.elevenLabsUse) : ""}
-        ${prose("How it helps young people", submission.youthImpact)}
-        ${prose("How did you hear about this?", submission.howHeard)}
-        ${prose("What are we doing well?", submission.doingWell)}
-        ${prose("How can we improve?", submission.improve)}
+        ${String(submission.youthImpact || "").trim() ? prose("How it helps young people", submission.youthImpact) : ""}
+        ${String(submission.howHeard || "").trim() ? prose("How did you hear about this?", submission.howHeard) : ""}
+        ${String(submission.doingWell || "").trim() ? prose("What are we doing well?", submission.doingWell) : ""}
+        ${String(submission.improve || "").trim() ? prose("How can we improve?", submission.improve) : ""}
       </div>
       ${decisionForm(submission, { syncEnabled, errors, draft })}
       <div class="card">${historyBlock(submission, events)}</div>`,

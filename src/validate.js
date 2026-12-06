@@ -393,27 +393,6 @@ export function validateSubmission(input, { hasScreenshot = false } = {}) {
     errors,
     "team_members",
   );
-  const youthImpact = take(
-    cleanMultiline(src.youth_impact, { min: 2, max: 2000, label: "How it helps young people" }),
-    errors,
-    "youth_impact",
-  );
-  const howHeard = take(
-    cleanMultiline(src.how_heard, { min: 2, max: 2000, label: "How you heard about this" }),
-    errors,
-    "how_heard",
-  );
-  const doingWell = take(
-    cleanMultiline(src.doing_well, { min: 2, max: 2000, label: "What we are doing well" }),
-    errors,
-    "doing_well",
-  );
-  const improve = take(
-    cleanMultiline(src.improve, { min: 2, max: 2000, label: "How we can improve" }),
-    errors,
-    "improve",
-  );
-
   const address = {};
   for (const [field, label, required, missing] of [
     ["address1", "address line 1", true, "Enter address line 1."],
@@ -435,6 +414,10 @@ export function validateSubmission(input, { hasScreenshot = false } = {}) {
     values[key] = asString(src[key]).trim();
   }
   values.elevenlabs_use = "";
+  values.youth_impact = "";
+  values.how_heard = "";
+  values.doing_well = "";
+  values.improve = "";
 
   const ok = errors.length === 0;
   return {
@@ -456,10 +439,10 @@ export function validateSubmission(input, { hasScreenshot = false } = {}) {
           description,
           teamMembers,
           elevenLabsUse: "",
-          youthImpact,
-          howHeard,
-          doingWell,
-          improve,
+          youthImpact: "",
+          howHeard: "",
+          doingWell: "",
+          improve: "",
           address1: address.address1,
           address2: address.address2,
           city: address.city,

@@ -91,10 +91,6 @@ const project = {
   screenshot_url: "https://images.example.com/shot.png",
   description: "A short voice guide that helps students pick a workshop.",
   team_members: "Cristian Rotariu",
-  youth_impact: "It helps a student find a session that fits them.",
-  how_heard: "A teacher",
-  doing_well: "The brief is clear.",
-  improve: "Publish the schedule sooner.",
   address1: "15 Market St",
   address2: "",
   city: "Galway",
@@ -122,6 +118,10 @@ test("accepts a project submission and keeps optional address lines empty", () =
   assert.equal(result.value.zip, "H91 TCX3");
   assert.equal(result.value.birthday, "2008-04-02");
   assert.equal(result.value.elevenLabsUse, "");
+  assert.equal(result.value.youthImpact, "");
+  assert.equal(result.value.howHeard, "");
+  assert.equal(result.value.doingWell, "");
+  assert.equal(result.value.improve, "");
 });
 
 test("requires address line 1, city, country, and ZIP or postcode", () => {
