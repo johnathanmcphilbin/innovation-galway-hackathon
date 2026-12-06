@@ -51,14 +51,24 @@ On approve, the writer sends these fields and no others:
 - Address (Line 1), Address (Line 2), City, State / Province, Country, ZIP / Postal Code, when present
 - Screenshot, either as an uploaded attachment or `[{ url }]` when the student pasted a link and did not upload a file
 - Optional - Override Hours Spent (the approved hours)
-- Optional - Override Hours Spent Justification: a short approval note with the reviewer, the Dublin time, and the feedback. The wording of that note is unchanged.
-- Justification - Hackatime Project Name(s) + Date Range(s)
+- Optional - Override Hours Spent Justification:
+
+```
+Expedition Galway review: Approved (<project name>)
+Reviewer: <reviewer name>
+Reviewed at: <M/D/YYYY, h:mm:ss AM/PM>
+Feedback to participant: <reviewer feedback>
+```
+
+Reviewed at uses Europe/Dublin.
+
+- Justification - Hackatime Project Name(s) + Date Range(s), when a line is generated: `<project>, Expedition Galway, Dec 5 and 6 2026`
 - Justification - Submitter Hackatime ID, when present
 - Justification - Lapse Links, comma-separated
 - Justification - Specific Technical Features
 - Justification - Deflation Justification
-- Justification - Alternate Tracking Method
-- Justification - Additional Justification (team members, any earlier tool note still stored on the row, youth impact, extra notes)
+- Justification - Alternate Tracking Method, when a line is generated: `In-person attendance at Expedition Galway, PorterShed, Dec 5 and 6 2026`
+- Justification - Additional Justification: team members, then how the project helps young people
 
 It does not write Automation - Unified Justification (a formula Airtable fills from the other fields), Automation - Submit to Unified YSWS, Automation - Error, Automation - First Submitted At, Automation - Last Updated At, Automation - YSWS Record ID, or any Loops field. It does not create tables or fields, and it does not read or write any other base.
 

@@ -24,7 +24,6 @@ function header(session) {
         <img src="/hackclub-flag.svg" alt="" width="64" height="36">
       </a>
       <a class="brand" href="/">
-        <img class="ship" src="/logo.png" alt="" width="52" height="49">
         <img class="wordmark" src="/title-expedition-v2.png" alt="Expedition" width="220" height="27">
       </a>
       ${account}

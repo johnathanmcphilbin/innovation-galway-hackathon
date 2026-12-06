@@ -112,7 +112,7 @@ test("public pages render the event and the forms", async () => {
     assert.doesNotMatch(home.html, /type="password"/);
     assert.match(home.html, /hackclub-flag\.svg/);
     assert.match(home.html, /title-expedition-v2\.png/);
-    assert.match(home.html, /logo\.png/);
+    assert.doesNotMatch(home.html, /logo\.png/);
     assert.match(home.html, /PorterShed, Galway, Dec 5 and 6/);
     assert.doesNotMatch(home.html, /fonts\.googleapis|fonts\.gstatic|cdn\.|woff2|flag-orpheus/);
 

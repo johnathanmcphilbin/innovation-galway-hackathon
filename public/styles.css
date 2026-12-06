@@ -178,11 +178,6 @@ textarea {
   text-decoration: none;
 }
 
-.brand .ship {
-  width: 52px;
-  height: auto;
-}
-
 .brand .wordmark {
   width: min(220px, 52vw);
   height: auto;

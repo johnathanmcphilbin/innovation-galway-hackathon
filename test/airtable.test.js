@@ -18,7 +18,7 @@ const project = {
   screenshot_url: "https://images.example.com/shot.png",
   description: "A voice guide for the day.\n\n**Workshops** are listed by age.",
   team_members: "Cristian Rotariu\nEve Kennedy",
-  elevenlabs_use: "We generated the narration with ElevenLabs.",
+  elevenlabs_use: "Narration for the guide.",
   youth_impact: "Students can hear which session fits them.",
   how_heard: "A teacher",
   doing_well: "The brief is specific.",
@@ -75,22 +75,14 @@ test("maps a submission onto the YSWS fields and nothing else", () => {
     fields["Justification - Additional Justification"],
     [
       "Team members:\nCristian Rotariu\nEve Kennedy",
-      "How ElevenLabs was used:\n",
       "How this helps young people:\nStudents can hear which session fits them.",
     ].join("\n\n"),
   );
   const stored = buildAirtableFields({
     ...validateSubmission(project).value,
-    elevenLabsUse: "We generated the narration with ElevenLabs.",
+    elevenLabsUse: "Narration for the guide.",
   });
-  assert.equal(
-    stored["Justification - Additional Justification"],
-    [
-      "Team members:\nCristian Rotariu\nEve Kennedy",
-      "How ElevenLabs was used:\nWe generated the narration with ElevenLabs.",
-      "How this helps young people:\nStudents can hear which session fits them.",
-    ].join("\n\n"),
-  );
+  assert.equal(stored["Justification - Additional Justification"], fields["Justification - Additional Justification"]);
   assert.equal(stored["Code URL"], fields["Code URL"]);
 });
 
